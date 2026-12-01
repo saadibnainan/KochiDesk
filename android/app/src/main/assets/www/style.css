@@ -1565,8 +1565,8 @@ body[data-theme]::before { display: none; }  /* no ambient gradient: flat black 
 .sbx.sbx-editing { touch-action: none; }
 .sbx.sbx-editing .sbx-stage { transform: translateX(5cqw) scale(.9); }
 .sbx.sbx-editing.with-media .sbx-stage { transform: translateX(1.5cqw) scale(.63); }
-.sbx-focus, .sbx-ai { transition: background .2s ease, transform .9s var(--sb-ease), opacity .3s ease; }
-.sbx.sbx-editing .sbx-focus, .sbx.sbx-editing .sbx-ai { opacity: 0; pointer-events: none; }
+.sbx-focus, .sbx-ai, .sbx-wx { transition: background .2s ease, transform .9s var(--sb-ease), opacity .3s ease; }
+.sbx.sbx-editing .sbx-focus, .sbx.sbx-editing .sbx-ai, .sbx.sbx-editing .sbx-wx { opacity: 0; pointer-events: none; }
 .sbx-motive { transition: opacity .3s ease; }
 .sbx.sbx-editing .sbx-motive { opacity: 0; }
 .sbx-editor {
@@ -1615,11 +1615,11 @@ body[data-theme]::before { display: none; }  /* no ambient gradient: flat black 
 .sbx-motive { font-size: max(3.6cqh, 14px); font-weight: 500; color: rgba(235, 235, 245, .6); }
 
 /* frosted glass: the pill and the media panel */
-.sbx-focus, .sbx-ai, .sbx-media {
+.sbx-focus, .sbx-ai, .sbx-wx, .sbx-media {
   background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .13);
   -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
 }
-.sbx-focus, .sbx-ai {
+.sbx-focus, .sbx-ai, .sbx-wx {
   position: absolute; bottom: 4cqh; z-index: 3; border-radius: 999px; min-height: 44px; padding: 0 1.1em;
   display: inline-flex; align-items: center; gap: .5em;
   font: 600 clamp(14px, 3.6cqh, 20px)/1 Inter, sans-serif; color: #fff; cursor: pointer;
@@ -1636,11 +1636,16 @@ body[data-theme]::before { display: none; }  /* no ambient gradient: flat black 
 .sbx-ai[hidden] { display: none; }
 /* the media panel owns the right 30 %: the AI pill moves left with it */
 .sbx.with-media .sbx-ai { transform: translateX(calc(-30cqw + var(--sb-edge) * .3)); }
-.sbx-focus:active, .sbx-ai:active { background: rgba(255, 255, 255, .14); }
+.sbx-focus:active, .sbx-ai:active, .sbx-wx:active { background: rgba(255, 255, 255, .14); }
 .sbx-ai-item { display: inline-flex; align-items: center; gap: .4em; }
 .sbx-ai-ic { color: #d97757; }
 .sbx-ai-reset { color: rgba(235, 235, 245, .6); font-weight: 500; }
 .sbx-ai-reset:empty { display: none; }
+.sbx-wx[hidden] { display: none; }
+.sbx-wx-ic { display: inline-flex; color: #ffd60a; }
+.sbx-wx-ic .ico { width: 1.15em; height: 1.15em; }
+.sbx-wx-range { color: rgba(235, 235, 245, .6); font-weight: 500; }
+.sbx-wx-range:empty, .sbx.with-media .sbx-wx-range { display: none; }  /* narrow row next to media: icon + now only */
 .sbx-ring { width: 1.25em; height: 1.25em; display: inline-block; }
 .sbx-ring svg { width: 100%; height: 100%; display: block; }
 .sbx-ring circle { fill: none; stroke-width: 4.5; }
@@ -1692,7 +1697,7 @@ body[data-theme]::before { display: none; }  /* no ambient gradient: flat black 
   display: flex; align-items: center; gap: 3cqw; transition: left .9s var(--sb-ease), right .9s var(--sb-ease);
 }
 .sbx.with-media .sbx-row { left: calc(var(--sb-edge) * .7); right: calc(30cqw + var(--sb-edge) * .7); }
-.sbx .sbx-row > .sbx-focus, .sbx .sbx-row > .sbx-ai, .sbx.with-media .sbx-row > .sbx-focus, .sbx.with-media .sbx-row > .sbx-ai {
+.sbx .sbx-row > .sbx-focus, .sbx .sbx-row > .sbx-ai, .sbx .sbx-row > .sbx-wx, .sbx.with-media .sbx-row > .sbx-focus, .sbx.with-media .sbx-row > .sbx-ai, .sbx.with-media .sbx-row > .sbx-wx {
   position: static; flex: none; transform: none; left: auto; right: auto;
 }
 .sbx .sbx-row > .sbx-motive, .sbx.with-media .sbx-row > .sbx-motive {
@@ -1859,6 +1864,10 @@ body[data-theme]::before { display: none; }  /* no ambient gradient: flat black 
 .sbx-date { position: absolute; right: 0; top: 100%; margin-top: .6cqh; white-space: nowrap;
   font: 600 max(3.4cqh, 13px)/1.2 Inter, sans-serif; color: rgba(235, 235, 245, .7); letter-spacing: .01em; }
 .sbx[data-face="tall"] .sbx-date { display: none; }
+.sbx-date.sbx-date-corner { position: absolute; top: 9cqh; right: var(--sb-edge); z-index: 3; margin: 0; transform: translateY(-50%);
+  pointer-events: none; transition: right .9s var(--sb-ease), opacity .3s ease; }  /* centred on the name tag's line */
+.sbx.with-media .sbx-date.sbx-date-corner { right: calc(30cqw + var(--sb-edge) * .7); }
+.sbx.sbx-editing .sbx-date.sbx-date-corner { opacity: 0; }
 .sbx.sbx-editing .sbx-date { opacity: 0; transition: opacity .3s ease; }
 
 /* playful: the clock sits a little higher so the date line fits above the pill row */
@@ -1897,13 +1906,13 @@ html[data-font="nothing"] .sbx[data-face="tall"] .sbx-clock { font-size: min(64c
    Frosted glass over pure black looks the same as a plain fill and cost a backdrop blur on every repaint: the pills and
    the media panel keep their fill and border, only the colour editor (drawn over the clock) still blurs.
    The album-art glow is now a small pre-blurred canvas stretched over the panel, without a CSS filter. */
-.sbx-focus, .sbx-ai, .sbx-media { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sbx-focus, .sbx-ai, .sbx-wx, .sbx-media { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .sbx-glass { inset: auto; left: -25%; top: -25%; width: 150%; height: 150%; filter: none; background: none; opacity: 0; transition: opacity .6s ease; }
 .sbx-glass.on { opacity: .42; }
 
 /* ---- StandBy night (red, like iOS StandBy's night mode) ---- */
-.sbx.sbx-night .sbx-focus, .sbx.sbx-night .sbx-ai { color: #b3261e; background: rgba(179, 38, 30, .08); border-color: rgba(179, 38, 30, .2); }
-.sbx.sbx-night .sbx-ai-ic, .sbx.sbx-night .sbx-ai-reset, .sbx.sbx-night .sbx-phase, .sbx.sbx-night .sbx-side, .sbx.sbx-night .sbx-side * { color: #b3261e !important; }
+.sbx.sbx-night .sbx-focus, .sbx.sbx-night .sbx-ai, .sbx.sbx-night .sbx-wx { color: #b3261e; background: rgba(179, 38, 30, .08); border-color: rgba(179, 38, 30, .2); }
+.sbx.sbx-night .sbx-ai-ic, .sbx.sbx-night .sbx-ai-reset, .sbx.sbx-night .sbx-wx-ic, .sbx.sbx-night .sbx-wx-range, .sbx.sbx-night .sbx-phase, .sbx.sbx-night .sbx-side, .sbx.sbx-night .sbx-side * { color: #b3261e !important; }
 .sbx.sbx-night .sbx-tag, .sbx.sbx-night .sbx-date { color: #b3261e !important; opacity: .6; }
 .sbx.sbx-night .sbx-ring .fg { stroke: #b3261e; }
 .sbx.sbx-night .sbx-ring .bg { stroke: rgba(179, 38, 30, .22); }

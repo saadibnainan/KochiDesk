@@ -7,7 +7,7 @@
 // Colours: hold the clock for the editor (swipe ← → colour, ↑ ↓ face, or tap a swatch); options.color sets the default.
 // While something plays on the computer the clock glides left and a frosted media panel (30 % wide) slides in on the
 // right; it leaves again after playback has been stopped for a short while.
-import { D, LOCALE, chime, darkRoom, clockPeriod, gotoPageRef, h, haptic, hour12, media, pad, quotaProviders, store, wxLines } from '../main.js';
+import { D, LOCALE, chime, darkRoom, clockPeriod, emo, gotoPageRef, h, haptic, hour12, media, pad, quotaProviders, store, wxLines } from '../main.js';
 import { W } from '../registry.js';
 import { EXTRA_FACES } from './standby-faces.js';
 
@@ -241,6 +241,12 @@ W.standby = {
     aiBtn.type = 'button';
     aiBtn.setAttribute('aria-label', 'AI usage');
     aiBtn.addEventListener('click', () => { haptic(); gotoPageRef('ai'); });
+    // Weather: a frosted pill beside AI usage (icon, now, today's high/low); tap opens the World page with the forecast
+    const wxIc = h('span', 'sbx-wx-ic'), wxNow = h('b', ''), wxRange = h('span', 'sbx-wx-range');
+    const wxBtn = h('button', 'sbx-wx', wxIc, wxNow, wxRange);
+    wxBtn.type = 'button';
+    wxBtn.hidden = true;
+    wxBtn.addEventListener('click', () => { haptic(); gotoPageRef('world'); });
 
     // the media player: a real media widget on frosted glass, created once and kept, so it slides instead of rebuilding
     const mediaBox = h('div', 'w w-media sbx-media');
@@ -293,7 +299,7 @@ W.standby = {
     editor.inert = true;
 
     // the row under the clock, spanning the clock's width: Focus | motive | AI usage
-    const row = h('div', 'sbx-row', focusBtn, motiveEl, aiBtn);
+    const row = h('div', 'sbx-row', focusBtn, motiveEl, wxBtn, aiBtn);
     const tag = h('div', 'sbx-tag'); tag.textContent = (o.tag || '').slice(0, 24); tag.hidden = !tag.textContent; // name tag (options.tag), top-left
     root.append(stage, row, mediaBox, editor, tag);
     box.append(root);
@@ -362,11 +368,18 @@ W.standby = {
       altFace = EXTRA_FACES[f] ? EXTRA_FACES[f]() : null;
       if (altFace) { alt.append(altFace.el); altFace.set(lastStr, false); }
     };
+    // the dial fills the stage down to the pill row: its date goes to the top-right corner, level with the name tag
+    const placeDate = (f) => {
+      const corner = f === 'dial';
+      dateLine.classList.toggle('sbx-date-corner', corner);
+      const home = corner ? root : main;
+      if (dateLine.parentNode !== home) home.append(dateLine);
+    };
     const setFace = (f, animate) => {
       face = f;
-      if (!animate) { root.dataset.face = f; mountAlt(f); applyColor(); if (editing) renderEditor(); return; }
+      if (!animate) { root.dataset.face = f; placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); return; }
       root.classList.add('sbx-swap');
-      setTimeout(() => { root.dataset.face = f; mountAlt(f); applyColor(); if (editing) renderEditor(); root.classList.remove('sbx-swap'); }, 220);
+      setTimeout(() => { root.dataset.face = f; placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); root.classList.remove('sbx-swap'); }, 220);
     };
     setFace(face, false);
 
@@ -520,7 +533,18 @@ W.standby = {
         setText(dateLine, now.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }));
       }
     };
-    const renderWeather = () => { const l = wxLines(); setText(tempEl, l ? l.temp : ''); };
+    let wxIconKey = null;
+    const renderWeather = () => {
+      const l = wxLines();
+      setText(tempEl, l ? l.temp : '');
+      wxBtn.hidden = !l;
+      if (!l) return;
+      if (wxIconKey !== l.icon) { wxIconKey = l.icon; wxIc.replaceChildren(emo(l.icon)); }
+      setText(wxNow, l.temp);
+      const d = D.weather?.daily, hi = d?.temperature_2m_max?.[0], lo = d?.temperature_2m_min?.[0];
+      setText(wxRange, hi != null && lo != null ? `↑${Math.round(hi)}° ↓${Math.round(lo)}°` : '');
+      wxBtn.setAttribute('aria-label', `Weather ${l.temp}, ${l.desc}`);
+    };
     const ring = (pct, color) => {
       const r = 15.9155, c = Math.max(0, Math.min(100, pct));
       const el = h('span', 'sbx-ring');

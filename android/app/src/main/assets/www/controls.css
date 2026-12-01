@@ -67,3 +67,11 @@ html.beat-3 .radio-eq i:nth-child(1),html.beat-2 .radio-eq i:nth-child(2),html.b
 .deck-trackpad-bar-icon{font-size:13px;color:var(--muted,#94a3b8);opacity:.45;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px}
 .deck-channel-foot{flex-direction:column;justify-content:center}.deck-mute{width:38px;min-width:38px;padding:7px;display:inline-flex;align-items:center;justify-content:center}.deck-mute svg{width:20px;height:20px}
 .deck-chooser .deck-button{min-width:0;white-space:normal;overflow-wrap:anywhere}.deck-chooser-horizontal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(72px,1fr);grid-template-rows:1fr;overflow-x:auto;overflow-y:hidden}.deck-chooser-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));align-content:start}.deck-chooser-horizontal .deck-button,.deck-chooser-grid .deck-button{min-height:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* grid view in a short widget: the rows share the height (no hidden second row), logos and names scale with it */
+.radio-grid-wrap{container-type:size}
+@container (max-height:320px){
+  .radio-grid{grid-auto-rows:minmax(0,1fr);align-content:stretch;overflow-y:auto}
+  .radio-grid .radio-card{min-height:0;padding:clamp(3px,3cqh,8px) 5px;gap:clamp(2px,2.5cqh,6px)}
+  .radio-grid .radio-logo-box{width:clamp(22px,26cqh,52px);height:clamp(22px,26cqh,52px);border-radius:clamp(7px,6cqh,12px)}
+  .radio-grid .radio-name{-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis;width:100%}
+}
