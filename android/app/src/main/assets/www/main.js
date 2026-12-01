@@ -12,15 +12,11 @@ import './widgets/time.js';
 import './widgets/pc.js';
 import './widgets/sky.js';
 import './widgets/web.js';
-import './widgets/photos.js';
 import './widgets/controls.js';
 import './widgets/console.js';
 import './widgets/dictate.js';
 import './widgets/keyboard.js';
-import './widgets/camera.js';
 import './widgets/spectrum.js';
-import './widgets/steam-library.js';
-import './widgets/lyrics.js';
 
 // PhoneBox desk panel. Pages are grids of widgets, designed in the agent's settings page.
 // A phone is 12 × 6. A tablet keeps the 12 columns and adds rows, so the page holds more widgets.

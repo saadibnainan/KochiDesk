@@ -620,62 +620,6 @@ nav a.on::before { color: var(--accent); }
       </div>
 
       <div class="card">
-        <h3 data-i18n="s.stocks.title">Stock watchlist</h3>
-        <div class="field"><label for="stockSymbols" data-i18n="s.stocks.symbols">Symbols (one per line, up to 20)</label>
-          <textarea id="stockSymbols" data-bind="stocks" data-type="stock-symbols" rows="3" spellcheck="false" placeholder="sh000001&#10;hk00700&#10;usaapl"></textarea>
-          <span class="hint" data-i18n="s.stocks.hint">Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="s.calendars.title">Calendars</h3>
-        <p class="hint" style="margin:0 0 12px" data-i18n-html="s.cal.hint">For the <b>Agenda</b> widget and calendar rules. Paste an iCalendar (ICS) address:
-          Google Calendar › Settings › your calendar › <i>Secret address in iCal format</i>; Outlook › Settings › Calendar › Shared calendars ›
-          <i>Publish a calendar</i> (ICS link); iCloud › share as a public calendar (<code>webcal://</code> works). The addresses stay on this computer.</p>
-        <div id="calList"></div>
-        <button class="btn sm" id="calAdd" data-i18n="s.calendars.add">＋ Add a calendar</button>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="s.photos.title">Photo frame</h3>
-        <div class="field"><label data-i18n="s.photos.source">Photos from</label>
-          <select id="photosSource" data-bind="photos.source"><option value="folder" data-i18n="s.photos.sourceFolder">A folder on this computer</option><option value="immich" data-i18n="s.photos.sourceImmich">An Immich album</option></select></div>
-        <div id="photosFolderBox">
-          <p class="hint" style="margin:0 0 12px" data-i18n="s.photos.hint">For the Photo frame widget: a folder of photos on this computer. A synced OneDrive, Dropbox or iCloud folder works too; photos that are only in the cloud are skipped. Large photos are scaled down here before they go to the phone, and the path stays on this computer.</p>
-          <div class="field"><label data-i18n="s.photos.folder">Photo folder (full path)</label>
-            <input type="text" data-bind="photos.folder" placeholder="C:\Users\you\Pictures\Frame" spellcheck="false" autocomplete="off"></div>
-          <label class="check"><input type="checkbox" data-bind="photos.subfolders"> <span data-i18n="s.photos.subfolders">Include subfolders</span></label>
-        </div>
-        <div id="photosImmichBox" hidden>
-          <p class="hint" style="margin:0 0 12px" data-i18n="s.photos.immichHint">PhoneBox reads the album from your Immich server and shows the preview-size pictures Immich makes. A read-only API key is enough: it needs the album.read, asset.read and asset.view permissions (Immich › Account Settings › API Keys). The address and key stay on this computer; only this server is contacted.</p>
-          <div class="field"><label data-i18n="s.photos.immichUrl">Immich address</label>
-            <input type="text" data-bind="photos.immichUrl" placeholder="http://192.168.1.10:2283" spellcheck="false" autocomplete="off"></div>
-          <div class="field"><label data-i18n="s.photos.immichKey">API key</label>
-            <input type="password" data-bind="photos.immichKey" autocomplete="off"></div>
-          <div class="field"><label data-i18n="s.photos.immichAlbum">Album</label>
-            <select id="photosImmichAlbum"></select></div>
-          <div class="row"><button class="btn sm" id="photosImmichLoad" data-i18n="s.photos.immichLoad">Load albums</button><span class="hint" id="photosImmichState"></span></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="s.feeds.title">News feeds</h3>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.feeds.hint">RSS or Atom feeds for the News feeds widget. This computer fetches each one at most every 15 minutes, only while a page shows a News feeds widget; the addresses stay here.</p>
-        <div id="feedList"></div>
-        <button class="btn sm" id="feedAdd" data-i18n="s.feeds.add">＋ Add a feed</button>
-        <button class="btn sm" id="feedImport" style="margin-left:6px" data-i18n="s.feeds.import">＋ Import feeds (OPML / bulk)</button>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="s.camera.title">Cameras</h3>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.camera.hint">IP cameras for the Camera widget: a name and the camera’s RTSP address (rtsp://user:password@address:554/…, from its manual or app). This computer pulls a camera with ffmpeg only while a Camera widget shows it, and sends the phone a few pictures a second (set next to each camera). The addresses stay on this computer, but while a camera runs they are visible in its process list.</p>
-        <div class="field"><label data-i18n="s.camera.ffmpeg">ffmpeg (full path; empty = find it in PATH)</label>
-          <input type="text" data-bind="cameras.ffmpeg" placeholder="C:\ffmpeg\bin\ffmpeg.exe" spellcheck="false" autocomplete="off"></div>
-        <div id="cameraList"></div>
-        <button class="btn sm" id="cameraAdd" data-i18n="s.camera.add">＋ Add a camera</button>
-      </div>
-
-      <div class="card">
         <h3 data-i18n="s.console.title">App console</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.console.hint">Keys and a dial for the App console widget, per app: the widget shows the keys of the app in front on this computer and sends them only to that app. Apps are process names, as in Task Manager's Details tab (photoshop, gimp-2.10). One key per line, a label then the keys: Undo = ctrl+z. Windows only; the keys stay on this computer.</p>
         <div id="consoleList"></div>
@@ -692,43 +636,6 @@ nav a.on::before { color: var(--accent); }
           <div class="field"><label data-i18n="s.ha.token">Long-lived access token</label><input type="password" data-bind="homeAssistant.token" autocomplete="off"></div>
         </div>
         <div class="row"><button class="btn sm" id="haTest" data-i18n="s.test">Test</button><span class="hint" id="haState"></span></div>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="s.discord.title">Discord</h3>
-        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="discord.enabled"><span></span></label> <span data-i18n="s.discord.enable">Connect to the Discord app on this PC (for the Discord widget)</span></div>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.discord.hint">Create an application at discord.com/developers/applications, add the redirect http://127.0.0.1 under OAuth2, and copy its client ID and secret here. Discord asks you to approve PhoneBox once. If it refuses the login, add your account under the application's App Testers. Step by step: docs/DISCORD.md.</p>
-        <div class="grid2">
-          <div class="field"><label data-i18n="s.discord.clientId">Client ID</label><input type="text" data-bind="discord.clientId" autocomplete="off" spellcheck="false"></div>
-          <div class="field"><label data-i18n="s.discord.clientSecret">Client secret</label><input type="password" data-bind="discord.clientSecret" autocomplete="off"></div>
-        </div>
-        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="discord.allowControl" aria-labelledby="discordAllowControlLabel"><span></span></label> <span id="discordAllowControlLabel" data-i18n="s.discord.allowControl">Let shortcuts and custom widgets control Discord, without a Discord widget</span></div>
-        <p class="hint" style="margin:0" data-i18n="s.discord.allowControlHint">For the agent's /api/discord actions: mute, deafen, input mode, leave and join. Off: they work only while a Discord widget with Control on is on an enabled page. On: they work without one. Either way, anything that can call the agent can use them, not only the widget: the paired phone (USB or Wi-Fi) and programs on this computer.</p>
-        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="discord.screenShare" aria-labelledby="discordScreenShareLabel"><span></span></label> <span id="discordScreenShareLabel" data-i18n="s.discord.screenShare">Start and stop Discord screen shares from the phone</span></div>
-        <p class="hint" style="margin:0" data-i18n="s.discord.screenShareHint">Asks Discord for permission to start screen shares, so Discord asks you to approve PhoneBox once more. While the share view is open on the phone, PhoneBox lists the apps with a window on this computer (names only). Discord decides what it can share directly; for anything else use its picker on the computer. Also needs a Discord widget with Control on.</p>
-        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="discord.chat" aria-labelledby="discordChatLabel"><span></span></label> <span id="discordChatLabel" data-i18n="s.discord.chat">Show Discord chat and new-message dots on the phone (read-only)</span></div>
-        <p class="hint" style="margin:0" data-i18n="s.discord.chatHint">Sends the text of the channels you open in the widget to the phone. Asks Discord for permission to read messages, so Discord asks you to approve PhoneBox once more. The text stays in memory only (never in a file or the log) and is gone when Discord disconnects or this is turned off. If you decline, only the chat stays off.</p>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="s.steam.title">Steam</h3>
-        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="steam.enabled" aria-labelledby="steamEnabledLabel"><span></span></label> <span id="steamEnabledLabel" data-i18n="s.steam.enable">Connect Steam (for the Steam friends widget)</span></div>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.steam.hint">Create a user Web API key at steamcommunity.com/dev/apikey and enter your SteamID64 or profile URL. Custom profile names are resolved when saved; only the SteamID64 is stored. Your profile's friend list must be visible to this API key for GetFriendList; make Game details public to show games. The key stays on this computer. Step by step: docs/STEAM.md.</p>
-        <div class="grid2">
-          <div class="field"><label for="steamProfileInput" data-i18n="s.steam.id">SteamID64 or profile URL</label><input id="steamProfileInput" type="text" data-bind="steam.steamId" autocomplete="off" spellcheck="false" placeholder="76561198000000000"></div>
-          <div class="field"><label for="steamApiKeyInput" data-i18n="s.steam.key">User Web API key</label><input id="steamApiKeyInput" type="password" data-bind="steam.apiKey" autocomplete="off"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="s.obs.title">OBS Studio</h3>
-        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="obs.enabled"><span></span></label> <span data-i18n-html="s.obs.enable">Connect to OBS (for the <b>OBS</b> widget, the On air widget and rules)</span></div>
-        <p class="hint" style="margin:0 0 12px" data-i18n-html="s.obs.hint">In OBS: Tools › WebSocket Server Settings › <i>Enable WebSocket server</i>; copy the password from <i>Show Connect Info</i>.</p>
-        <div class="grid2">
-          <div class="field"><label data-i18n="s.ha.address">Address</label><input type="text" data-bind="obs.url" placeholder="ws://127.0.0.1:4455" spellcheck="false"></div>
-          <div class="field"><label data-i18n="s.obs.password">Password</label><input type="password" data-bind="obs.password" autocomplete="off"></div>
-        </div>
-        <div class="row"><button class="btn sm" id="obsTest" data-i18n="s.test">Test</button><span class="hint" id="obsState"></span></div>
       </div>
 
       <div class="card" id="phoneMicCard">
@@ -2183,9 +2090,6 @@ function optionField(w, o, onValChange) {
     case 'color':
       return field(h('div', { class: 'row', style: { gap: '8px' } }, h('input', { type: 'color', value: v || '#fbbf24', oninput: (e) => set(o.key, e.target.value) }),
         h('div', { class: 'swatches' }, ...COLORS.map((c) => h('button', { style: { background: c }, onclick: () => { set(o.key, c); renderInspector(); } })))));
-    case 'camera':
-      return field(h('select', { onchange: (e) => set(o.key, e.target.value) }, h('option', { value: '' }, t('s.camera.pick')),
-        ...(cfg.cameras?.sources || []).map((c) => h('option', { value: c.id, selected: c.id === v }, c.name || (c.url || '').replace(/\/\/[^/@]*@/, '//')))));
     case 'shortcut':
       return field(h('select', { onchange: (e) => set(o.key, e.target.value) }, h('option', { value: '' }, t('s.js.firstShortcut')),
         ...cfg.shortcuts.map((s) => h('option', { value: s.id, selected: s.id === v }, plain(`${s.icon} ${s.label}`) || s.id))),
@@ -2269,8 +2173,6 @@ function optionField(w, o, onValChange) {
       return field(h('div', { class: 'row', style: { gap: '8px' } }, select, h('button', { class: 'btn sm', onclick: load }, t('s.js.refresh'))), custom, status, opens,
         h('div', { class: 'hint' }, t('s.hadash.help'), needs, link('https://github.com/ersinkoc/phonebox/blob/main/docs/HOME-ASSISTANT.md', t('s.hadash.guide'))));
     }
-    case 'steam-games': return steamGamesEditor(w, o, set);
-    case 'plex-playlists': return plexPlaylistsEditor(w, o, set);
     case 'shortcuts': {
       const cur = () => { const x = optVal(w, o); return Array.isArray(x) ? x : []; };
       return field(h('div', { class: 'opts' }, ...cfg.shortcuts.map((s) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: cur().includes(s.id), onchange: (e) => {
@@ -2281,27 +2183,6 @@ function optionField(w, o, onValChange) {
       return field(h('input', { type: 'text', value: v ?? '', oninput: (e) => set(o.key, e.target.value) }),
         w.type === 'push' && o.key === 'key' ? h('span', { class: 'hint' }, t('s.js.pushHint')) : null);
   }
-}
-
-// Steam library: tick the favorite games, read from Steam's files on this computer when the editor opens. They come
-// first on the phone in the order they were ticked; a favorite that is no longer installed stays until it is unticked.
-function steamGamesEditor(w, o, set) {
-  const cur = () => { const x = optVal(w, o); return Array.isArray(x) ? x.map(String) : []; };
-  const box = h('div', { class: 'opts' }, h('span', { class: 'hint' }, t('w.loading')));
-  const draw = (games) => {
-    const names = new Map(games.map((g) => [g.id, g.name]));
-    const ids = [...games.map((g) => g.id), ...cur().filter((id) => !names.has(id))];
-    if (!ids.length) { box.replaceChildren(h('span', { class: 'hint' }, t('w.steamlib.empty'))); return; }
-    box.replaceChildren(...ids.map((id) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: cur().includes(id), onchange: (e) => {
-      const rest = cur().filter((x) => x !== id);
-      set(o.key, e.target.checked ? [...rest, id] : rest);
-    } }), names.get(id) ?? `${t('s.js.unavailable')} ${id}`)));
-  };
-  const load = () => fetch('/api/steam/games').then((r) => (r.ok ? r.json() : Promise.reject()))
-    .then((games) => draw(Array.isArray(games) ? games : []))
-    .catch(() => box.replaceChildren(h('span', { class: 'hint' }, t('w.steamlib.notFound'))));
-  load();
-  return h('div', { class: 'field' }, h('label', {}, o.label), box, h('button', { class: 'btn sm', onclick: load }, t('s.js.refresh')));
 }
 
 // Home Assistant widget: one row per entity (id, display name, icon, what to show, whether the phone may switch it).
@@ -2372,75 +2253,6 @@ function haItemsEditor(w, o, set) {
   return h('div', { class: 'field' }, h('label', {}, o.label), box, list,
     h('button', { class: 'btn sm', onclick: () => { if (rows.length >= HA_MAX) return; rows.push({ id: '' }); render(); box.querySelector('.ha-row:last-child input')?.focus(); } }, '＋ ' + t('s.ha.add')),
     h('span', { class: 'hint', style: { display: 'block', marginTop: '6px' } }, t('s.ha.hint')));
-}
-
-// Plex playlists widget: tick playlists loaded from the Plex server. A tick creates (or reuses) a plex-playlist control in the
-// Control Deck list; the widget stores the ids of those controls, and the phone sends a control id only. None ticked = all.
-function plexPlaylistsEditor(w, o, set) {
-  const MAX_ACTIONS = 512; // the same cap as Config.cs
-  const cur = () => { const x = optVal(w, o); return Array.isArray(x) ? x.filter((i) => typeof i === 'string') : []; };
-  const actions = () => { cfg.controls ??= { actions: [], profiles: [] }; cfg.controls.actions ??= []; return cfg.controls.actions; };
-  const controlFor = (key) => {
-    const own = actions().filter((a) => a && a.kind === 'plex-playlist' && String(a.target ?? '').trim() === key);
-    const ids = cur();
-    return own.find((a) => ids.includes(a.id)) || own.find((a) => a.enabled !== false) || own[0] || null;
-  };
-  const box = h('div', { class: 'opts' });
-  const status = h('p', { class: 'hint' });
-  const root = h('div', { class: 'field' }, h('label', {}, o.label), box,
-    h('div', { class: 'row', style: { gap: '8px' } }, h('button', { class: 'btn sm', onclick: () => load() }, t('s.js.refresh'))), status);
-  const loaded = () => {
-    if (!Array.isArray(plexList) || plexListKey !== plexKey()) return null;
-    return plexList.filter((p) => p && typeof p === 'object' && typeof p.id === 'string' && /^\d{1,12}$/.test(p.id));
-  };
-  const render = () => {
-    if (!root.isConnected && rendered) { plexListeners.delete(render); return; }
-    const list = loaded(), ids = cur(), shown = new Set();
-    const rows = [];
-    for (const p of list || []) {
-      const name = (typeof p.name === 'string' ? p.name.trim() : '') || p.id;
-      const ctl = controlFor(p.id), on = !!ctl && ids.includes(ctl.id);
-      if (on) for (const a of actions()) if (a && a.kind === 'plex-playlist' && String(a.target ?? '').trim() === p.id) shown.add(a.id);
-      rows.push(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, onchange: (e) => {
-        if (!e.target.checked) { const gone = actions().filter((a) => a && a.kind === 'plex-playlist' && String(a.target ?? '').trim() === p.id).map((a) => a.id);
-          set(o.key, cur().filter((x) => !gone.includes(x))); return; }
-        let a = controlFor(p.id);
-        if (!a) {
-          const all = actions();
-          if (all.length >= MAX_ACTIONS) { e.target.checked = false; toast(t('s.cd.plexFull'), true); return; }
-          const taken = new Set(all.map((x) => x && x.id));
-          let id = 'plex-' + p.id, n = 2;
-          while (taken.has(id)) id = 'plex-' + p.id + '-' + (n++);
-          a = { id, label: name || p.id, kind: 'plex-playlist', target: p.id, value: 75, enabled: true };
-          all.push(a);
-        }
-        if (a.enabled === false) a.enabled = true;
-        const picked = new Set([...cur(), a.id]), next = [];
-        for (const q of loaded() || []) { const c = controlFor(q.id); if (c && picked.has(c.id) && !next.includes(c.id)) next.push(c.id); }
-        for (const x of picked) if (!next.includes(x)) next.push(x);
-        set(o.key, next); changed(); renderControlSettings();
-      } }), name));
-    }
-    for (const id of ids) {
-      if (shown.has(id)) continue;
-      const a = actions().find((x) => x && x.id === id), label = (a && a.label) || id;
-      rows.push(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: () => set(o.key, cur().filter((x) => x !== id)) }),
-        list ? t('s.js.unavailable') + ' ' + label : label));
-    }
-    box.replaceChildren(...rows);
-  };
-  // the agent reads the saved server: with unsaved Plex fields its list would be filed under the wrong connection
-  const load = () => !plexSaved() ? (plexInspectorSeq.n++, status.textContent = t('s.js.saveFirst')) : plexGet('plex/playlists', plexInspectorSeq, status, t('s.cd.plexLoading'), (data, key) => {
-    if (plexError(data)) { status.textContent = plexError(data); return; }
-    plexList = Array.isArray(data) ? data : []; plexListKey = key;
-    status.textContent = (loaded() || []).length ? '' : t('s.cd.plexNone');
-    plexListChanged();
-  });
-  let rendered = false;
-  render(); rendered = true;
-  plexListeners.add(render);
-  if (plexListKey !== plexKey()) load();
-  return root;
 }
 
 // ---- template picker: new page (index null) or replace the widgets of page <index>
@@ -2642,17 +2454,6 @@ $('uploadJson').onclick = async () => {
   $('applyJson').click();
 };
 
-// ---------------------------------------------------------------- calendars
-const CAL_COLORS = ['#60a5fa', '#f472b6', '#34d399', '#fbbf24', '#a78bfa', '#f87171'];
-function renderCalendars() {
-  cfg.calendars ??= [];
-  $('calList').replaceChildren(...cfg.calendars.map((c, i) => h('div', { class: 'cal-row' },
-    h('input', { type: 'text', value: c.name || '', placeholder: 'Name, e.g. Work', oninput: (e) => { c.name = e.target.value; changed(); } }),
-    h('input', { type: 'text', class: 'cal-url', value: c.url || '', placeholder: 'https://calendar.google.com/calendar/ical/…/basic.ics', spellcheck: 'false',
-      oninput: (e) => { c.url = e.target.value.trim(); changed(); } }),
-    h('input', { type: 'color', value: c.color || CAL_COLORS[i % CAL_COLORS.length], title: 'Colour', oninput: (e) => { c.color = e.target.value; changed(); } }),
-    h('button', { class: 'btn sm danger', onclick: () => { cfg.calendars.splice(i, 1); renderCalendars(); changed(); } }, t('s.js.remove')))));
-}
 $('installApp').onclick = async () => {
   $('installApp').disabled = true;
   $('appMissingText').textContent = tc('downloading and installing… (allow it on the phone if it asks)');
@@ -2663,59 +2464,6 @@ $('installApp').onclick = async () => {
   } catch (_) { $('appMissingText').textContent = 'Could not install it'; }
   $('installApp').disabled = false;
   setTimeout(loadInfo, 4000);
-};
-// Photo frame: show the fields of the chosen source; the Immich album list is only fetched on request
-let immichAlbums = [];   // the last list the agent sent; the chosen album is shown against it, also after Apply JSON or Revert
-let immichFor = '';      // the address and key that list was loaded with (compared in memory, never put in the page)
-let immichLoadSeq = 0;   // the newest Load albums request: an older answer is dropped
-const immichConnection = () => JSON.stringify([cfg.photos.immichUrl, cfg.photos.immichKey]);
-function renderPhotoSource() {
-  const immich = cfg.photos.source === 'immich';
-  $('photosFolderBox').hidden = immich;
-  $('photosImmichBox').hidden = !immich;
-  // another server (or key) has other albums: the list is kept only for the connection it came from
-  if (immichAlbums.length && immichFor !== immichConnection()) { immichAlbums = []; immichFor = ''; $('photosImmichState').textContent = ''; }
-  fillAlbums(immichAlbums, cfg.photos.immichAlbum, cfg.photos.immichAlbumName);
-}
-function fillAlbums(albums, current, currentName) {
-  const sel = $('photosImmichAlbum');
-  sel.replaceChildren();
-  const add = (value, label) => { const o = document.createElement('option'); o.value = value; o.textContent = label; sel.appendChild(o); };
-  if (!albums.length) add(current || '', current ? (currentName || t('s.js.immichChosen')) : t('s.js.immichLoadFirst'));
-  else {
-    add('', t('s.js.immichChoose'));
-    if (current && !albums.some((a) => a.id === current)) add(current, currentName || t('s.js.immichChosen'));
-    for (const a of albums) add(a.id, `${a.name || t('s.js.immichUntitled')} (${a.count})`);
-  }
-  sel.value = current || '';
-}
-$('photosImmichAlbum').onchange = () => {
-  const o = $('photosImmichAlbum').selectedOptions[0];
-  cfg.photos.immichAlbum = o ? o.value : '';
-  cfg.photos.immichAlbumName = o && o.value ? o.textContent.replace(/ \(\d+\)$/, '') : '';
-  changed();
-};
-$('photosImmichLoad').onclick = async () => {
-  const state = $('photosImmichState');
-  const conn = immichConnection(), seq = ++immichLoadSeq;
-  state.textContent = t('s.js.immichLoading');
-  // the agent gives up on the server after 30 s; this is a little longer, so a lost agent doesn't leave "Loading…" for good
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), 35000);
-  try {
-    const r = await (await fetch('/api/immich/albums', { method: 'POST', signal: abort.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: cfg.photos.immichUrl, key: cfg.photos.immichKey }) })).json();
-    if (seq !== immichLoadSeq) return; // a newer request is the one that counts
-    if (conn !== immichConnection()) { state.textContent = ''; return; } // the address or key changed while it was out
-    if (r.error) { state.textContent = r.error; return; }
-    immichAlbums = r.albums;
-    immichFor = conn;
-    fillAlbums(immichAlbums, cfg.photos.immichAlbum, cfg.photos.immichAlbumName);
-    state.textContent = r.albums.length ? t('s.js.immichCount', { n: r.albums.length }) : t('s.js.immichNone');
-  } catch (_) {
-    // only the newest request speaks for the status; if the address or key changed meanwhile, there is nothing to report for it
-    if (seq === immichLoadSeq) state.textContent = conn === immichConnection() ? t('s.js.immichFailed') : '';
-  }
-  finally { clearTimeout(timer); }
 };
 $('haTest').onclick = async () => {
   $('haState').textContent = 'checking…';
@@ -2760,13 +2508,6 @@ $('phoneMicMute').onclick = async () => {
 };
 setInterval(renderPhoneMicState, 2000);
 
-$('obsTest').onclick = async () => {
-  $('obsState').textContent = 'connecting…';
-  try {
-    const r = await (await fetch('/api/obs-test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg.obs || {}) })).json();
-    $('obsState').textContent = r.result;
-  } catch (_) { $('obsState').textContent = 'Could not check'; }
-};
 // ---------------------------------------------------------------- app console
 const consoleKeysText = (p) => (p.keys || []).map((k) => (k.label && k.label !== k.keys ? `${k.label} = ${k.keys}` : k.keys)).join('\n');
 const consoleKeysParse = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
@@ -2812,199 +2553,6 @@ async function renderNetAdapters() {
     ' ', h('span', {}, a.name), a.description ? h('small', { style: 'color:var(--muted)' }, ' · ' + a.description) : '',
     a.auto ? h('small', { style: 'color:var(--muted)' }, ' · ' + t('s.net.auto')) : '')));
 }
-// ---------------------------------------------------------------- news feeds
-function parseFeedsInput(text, defaultCategory = '') {
-  const list = [];
-  if (text.includes('<opml') || text.includes('<outline')) {
-    try {
-      const doc = new DOMParser().parseFromString(text, 'text/xml');
-      const outlines = doc.querySelectorAll('outline[xmlUrl], outline[xmlurl]');
-      outlines.forEach((o) => {
-        const url = (o.getAttribute('xmlUrl') || o.getAttribute('xmlurl') || '').trim();
-        if (!url) return;
-        const name = (o.getAttribute('title') || o.getAttribute('text') || '').trim();
-        let cat = '';
-        let p = o.parentElement;
-        while (p && p.tagName.toLowerCase() === 'outline') {
-          const pTitle = (p.getAttribute('title') || p.getAttribute('text') || '').trim();
-          if (pTitle) { cat = pTitle; break; }
-          p = p.parentElement;
-        }
-        list.push({ name, url, category: cat || defaultCategory || '' });
-      });
-      if (list.length > 0) return list;
-    } catch (_) {}
-  }
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-  for (const line of lines) {
-    let parts;
-    if (line.includes('|')) {
-      parts = line.split('|').map((p) => p.trim());
-    } else if (line.includes('\t')) {
-      parts = line.split('\t').map((p) => p.trim());
-    } else if (line.includes(',')) {
-      parts = line.match(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)?.map((s) => s.replace(/^,/, '').trim().replace(/^"|"$/g, '').replace(/""/g, '"').trim()) || line.split(',').map((p) => p.trim());
-    } else {
-      parts = [line.trim()];
-    }
-    let category = defaultCategory || '', name = '', url = '';
-    if (parts.length >= 3) {
-      category = parts[0] || defaultCategory || ''; name = parts[1]; url = parts[2];
-    } else if (parts.length === 2) {
-      if (parts[0].startsWith('http://') || parts[0].startsWith('https://')) {
-        url = parts[0]; name = parts[1];
-      } else if (parts[1].startsWith('http://') || parts[1].startsWith('https://')) {
-        name = parts[0]; url = parts[1];
-      }
-    } else {
-      url = parts[0];
-    }
-    if (!url || (!url.startsWith('http://') && !url.startsWith('https://'))) continue;
-    list.push({ name, url, category });
-  }
-  return list;
-}
-
-function openFeedImportModal() {
-  const fileInput = h('input', { type: 'file', accept: '.opml,.xml,.txt', style: 'display:none' });
-  const fileBtn = h('button', { class: 'btn sm', onclick: () => fileInput.click() }, t('s.feeds.chooseFile'));
-  const fileLabel = h('span', { class: 'hint', style: 'margin-left:8px' }, t('s.feeds.noFileChosen'));
-  const countLabel = h('span', { class: 'hint', style: 'margin-left:auto;font-weight:500;' }, '');
-  const textarea = h('textarea', {
-    placeholder: t('s.feeds.pastePlaceholder'),
-    style: 'width:100%;height:140px;margin-top:8px;box-sizing:border-box;font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:8px;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:inherit;'
-  });
-  const skipExisting = h('input', { type: 'checkbox', checked: true });
-  const defaultCategory = h('input', { type: 'text', placeholder: t('s.feeds.categoryPlaceholder'), maxlength: '40', style: 'max-width:180px;' });
-
-  const updateCount = () => {
-    const raw = textarea.value.trim();
-    if (!raw) { countLabel.textContent = ''; return; }
-    const feeds = parseFeedsInput(raw, defaultCategory.value.trim());
-    countLabel.textContent = feeds.length > 0 ? t('s.feeds.foundCount', { count: feeds.length }) : '';
-  };
-
-  textarea.oninput = updateCount;
-  defaultCategory.oninput = updateCount;
-
-  fileInput.onchange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    fileLabel.textContent = file.name;
-    const reader = new FileReader();
-    reader.onload = () => { textarea.value = reader.result; updateCount(); };
-    reader.readAsText(file);
-  };
-
-  const normUrl = (u) => {
-    try {
-      const parsed = new URL((u || '').trim());
-      parsed.hash = '';
-      return parsed.href;
-    } catch (_) {
-      return (u || '').trim();
-    }
-  };
-
-  const doImport = () => {
-    const raw = textarea.value.trim();
-    if (!raw) { toast(t('s.feeds.chooseFileOrPaste'), true); return; }
-    const feeds = parseFeedsInput(raw, defaultCategory.value.trim());
-    if (!feeds.length) { toast(t('s.feeds.noFeedsFound'), true); return; }
-    cfg.feeds ??= [];
-    const MAX_FEEDS = 30;
-    const existingUrls = new Set(cfg.feeds.map((f) => normUrl(f.url)));
-    let added = 0, updated = 0, skippedLimit = 0;
-    for (const f of feeds) {
-      const key = normUrl(f.url);
-      if (existingUrls.has(key)) {
-        if (!skipExisting.checked) {
-          const target = cfg.feeds.find((x) => normUrl(x.url) === key);
-          if (target) {
-            if (f.name) target.name = f.name;
-            if (f.category) target.category = f.category;
-            updated++;
-          }
-        }
-      } else {
-        if (cfg.feeds.length >= MAX_FEEDS) {
-          skippedLimit++;
-          continue;
-        }
-        cfg.feeds.push(f);
-        existingUrls.add(key);
-        added++;
-      }
-    }
-    closeModal();
-    renderFeeds();
-    changed();
-    const catCount = new Set(cfg.feeds.map((f) => f.category).filter(Boolean)).size;
-    const limitMsg = skippedLimit ? t('s.feeds.skippedLimitToast', { count: skippedLimit, max: MAX_FEEDS }) : '';
-    const toastMsg = updated
-      ? t('s.feeds.importedUpdatedToast', { added, updated, categories: catCount })
-      : t('s.feeds.importedToast', { added, categories: catCount });
-    toast(toastMsg + limitMsg);
-  };
-
-  $('modalBody').replaceChildren(
-    h('h3', {}, t('s.feeds.importTitle')),
-    h('p', { class: 'hint', style: 'margin:0 0 12px' }, t('s.feeds.importHint')),
-    h('div', { style: 'display:flex;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:4px;' }, fileBtn, fileLabel, fileInput, countLabel),
-    textarea,
-    h('div', { style: 'display:flex;flex-direction:column;gap:8px;margin:12px 0;' },
-      h('label', { class: 'check' }, skipExisting, t('s.feeds.skipExisting')),
-      h('div', { style: 'display:flex;gap:8px;align-items:center;' },
-        h('span', { class: 'hint' }, t('s.feeds.fallbackCategory')), defaultCategory
-      )
-    )
-  );
-
-  $('feedImportDo')?.remove();
-  const importBtn = h('button', { id: 'feedImportDo', class: 'btn primary', onclick: doImport }, t('s.feeds.doImport'));
-  $('modalClose').before(importBtn);
-  onModalClose = () => { importBtn.remove(); };
-
-  $('modal').hidden = false;
-}
-
-function renderFeeds() {
-  cfg.feeds ??= [];
-  $('feedList').replaceChildren(...cfg.feeds.map((f, i) => h('div', { class: 'cal-row feed-row' },
-    h('input', { type: 'text', value: f.category || '', maxlength: '40', placeholder: t('s.feeds.categoryPlaceholder'), title: t('s.feeds.categoryTitle'), oninput: (e) => { f.category = e.target.value; changed(); } }),
-    h('input', { type: 'text', value: f.name || '', maxlength: '60', placeholder: t('s.feeds.namePlaceholder'), title: t('s.feeds.nameTitle'), oninput: (e) => { f.name = e.target.value; changed(); } }),
-    h('input', { type: 'text', class: 'cal-url', value: f.url || '', placeholder: t('s.feeds.urlPlaceholder'), spellcheck: 'false', title: t('s.feeds.urlTitle'),
-      oninput: (e) => { f.url = e.target.value.trim(); changed(); } }),
-    h('button', { class: 'btn sm danger', onclick: () => { cfg.feeds.splice(i, 1); renderFeeds(); changed(); } }, t('s.js.remove')))));
-}
-$('feedAdd').onclick = () => {
-  cfg.feeds ??= [];
-  cfg.feeds.push({ name: '', url: '', category: '' });
-  renderFeeds(); changed();
-};
-$('feedImport').onclick = openFeedImportModal;
-// ---------------------------------------------------------------- cameras
-// Ids are made here, not from the name: a widget points at its camera by id, so renaming one keeps its widgets.
-const cameraId = () => Array.from({ length: 12 }, () => '0123456789abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 36)]).join('');
-function renderCameras() {
-  cfg.cameras ??= { ffmpeg: '', sources: [] };
-  cfg.cameras.sources ??= [];
-  $('cameraList').replaceChildren(...cfg.cameras.sources.map((c, i) => h('div', { class: 'cal-row cam-row' },
-    h('input', { type: 'text', value: c.name || '', maxlength: '60', placeholder: t('s.camera.name'), oninput: (e) => { c.name = e.target.value; changed(); } }),
-    h('input', { type: 'text', class: 'cal-url', value: c.url || '', placeholder: 'rtsp://user:password@192.168.1.20:554/stream1', spellcheck: 'false', autocomplete: 'off',
-      oninput: (e) => { c.url = e.target.value.trim(); changed(); } }),
-    h('select', { title: 'Pictures a second', onchange: (e) => { c.fps = +e.target.value; changed(); } },
-      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => h('option', { value: n, selected: (c.fps || 5) === n }, tcv('{n} fps', { n })))),
-    h('select', { title: 'RTSP transport', onchange: (e) => { c.transport = e.target.value; changed(); } },
-      ...[['tcp', 'TCP'], ['udp', 'UDP']].map(([v, l]) => h('option', { value: v, selected: (c.transport || 'tcp') === v }, l))),
-    h('button', { class: 'btn sm danger', onclick: () => { cfg.cameras.sources.splice(i, 1); renderCameras(); changed(); } }, t('s.js.remove')))));
-}
-$('cameraAdd').onclick = () => {
-  cfg.cameras ??= { ffmpeg: '', sources: [] };
-  cfg.cameras.sources ??= [];
-  cfg.cameras.sources.push({ id: cameraId(), name: '', url: '', transport: 'tcp', fps: 5 });
-  renderCameras(); changed();
-};
 // Which settings.json files Install / Remove hook write, shown before they do; only with other accounts set up
 function renderClaudeHookTargets(targets) {
   const box = $('claudeHookTargets');
@@ -3030,11 +2578,6 @@ $('claudeDirAdd').onclick = () => {
   renderClaudeDirs(); changed();
   $('claudeDirList').querySelector('.cdir-row:last-child input')?.focus();
 };
-$('calAdd').onclick = () => {
-  cfg.calendars ??= [];
-  cfg.calendars.push({ name: '', url: '', color: CAL_COLORS[cfg.calendars.length % CAL_COLORS.length] });
-  renderCalendars(); changed();
-};
 
 // ---------------------------------------------------------------- rules
 // The trigger, action, priority and preset tables below are English text that the phone's dictionary cannot key by
@@ -3048,8 +2591,6 @@ const TRIGGERS = {
   'app-in-front': { label: 'an app is in front', match: 'Code|obs64|Safari' },
   'mic-in-use': { label: 'the microphone is in use', match: 'any app (or: Zoom|Teams)' },
   'camera-in-use': { label: 'the camera is in use', match: 'any app (or: Zoom|Teams)' },
-  'calendar-event': { label: 'a calendar event is on', match: 'any event (or: meeting|call)' },
-  'obs-live': { label: 'OBS is recording or streaming' },
   'cpu-above': { label: 'the CPU is busy', value: '% (for 15 s)', def: 85 },
   'cpu-temp-above': { label: 'the CPU temperature is above', value: '°C (for 15 s)', def: 85 },
   'phone-battery-temp-above': { label: 'the phone battery temperature is above', value: '°C', def: 40 },
@@ -3088,7 +2629,7 @@ const RULE_PRESETS = [
 let activeRules = [];
 
 function renderRules() {
-  cfg.rules ??= []; cfg.calendars ??= []; cfg.feeds ??= []; cfg.cameras ??= { ffmpeg: '', sources: [] }; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.console ??= { profiles: [] }; cfg.phones ??= []; cfg.homeAssistant ??= {}; cfg.obs ??= { enabled: false, url: 'ws://127.0.0.1:4455' }; cfg.phoneMic ??= { enabled: false, source: 'mic-camcorder', endpoint: 'CABLE Input', latencyMs: 50, maxBufferMs: 150, gain: 1, serverPath: null, startMuted: false }; cfg.discord ??= { enabled: false }; cfg.steam ??= { enabled: false };
+  cfg.rules ??= []; cfg.console ??= { profiles: [] }; cfg.phones ??= []; cfg.homeAssistant ??= {}; cfg.phoneMic ??= { enabled: false, source: 'mic-camcorder', endpoint: 'CABLE Input', latencyMs: 50, maxBufferMs: 150, gain: 1, serverPath: null, startMuted: false }; cfg.discord ??= { enabled: false }; cfg.steam ??= { enabled: false };
   $('rulePresets').replaceChildren(...RULE_PRESETS.map(([label, make]) => h('button', { class: 'btn', onclick: () => {
     cfg.rules.push({ id: '', enabled: true, ...make() });
     renderRules(); changed();
@@ -3580,32 +3121,6 @@ async function testKey() {
 }
 
 // ---------------------------------------------------------------- general
-// Plex helpers shared by the Control Deck settings and the Plex playlists widget inspector.
-// The connection key is read from the current config (cfg, not a captured copy), so Apply JSON counts as a change.
-const plexKeyOf = (k) => [k?.plexUrl, k?.plexToken, k?.plexPlayerUrl].map((v) => v || '').join('\n');
-const plexKey = () => plexKeyOf(cfg.controls);
-// the agent checks the saved settings, so a check is only asked for when the fields hold what is saved
-const plexSaved = () => { try { return plexKeyOf(JSON.parse(saved || '{}').controls) === plexKey(); } catch (_) { return false; } };
-let plexList = null, plexListKey = null; // the loaded playlists and the connection they belong to
-const plexListeners = new Set();
-const plexListChanged = () => plexListeners.forEach((f) => f());
-const plexInspectorSeq = { n: 0 };
-// a failed playlist read answers { error } (a refused token, an unreachable server): it is shown, and no list is stored
-const plexError = (j) => (j && typeof j === 'object' && !Array.isArray(j) && typeof j.error === 'string' && j.error) || null;
-// One local GET to a Plex route: a 30 s limit (the agent can make three requests of 8 s for one check), only the newest
-// request of its control may write, and an answer is dropped when the connection settings changed while it was out.
-const plexGet = async (path, seq, status, busy, done) => {
-  const mine = ++seq.n, key = plexKey(); status.textContent = busy;
-  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 30000);
-  try {
-    const r = await fetch('/api/controls/' + path, { signal: abort.signal }); const j = await r.json().catch(() => null);
-    if (mine !== seq.n) return;
-    if (key !== plexKey()) { status.textContent = ''; return; }
-    if (!r.ok || j === null) throw new Error('failed');
-    done(j, key);
-  } catch (_) { if (mine === seq.n) status.textContent = key === plexKey() ? t('s.cd.requestFailed') : ''; }
-  finally { clearTimeout(timer); }
-};
 function renderControlSettings() {
   const root = $('controlSettings');
   const c = cfg.controls ??= { actions: [], profiles: [] }; c.actions ??= []; c.profiles ??= [];
@@ -3625,34 +3140,9 @@ function renderControlSettings() {
   }},text);
   root.replaceChildren(h('h3',{},'Control Deck'),h('p',{class:'hint'},t('s.cd.lead')));
   root.append(field(t('s.cd.audio'),c,'allowListening','checkbox'),field(t('s.cd.power'),c,'allowPower','checkbox'),field(t('s.cd.radioLogos'),c,'allowOnlineRadioLogos','checkbox'));
-  const spotify=h('details',{},h('summary',{},t('s.cd.spotifyConn')));
-  const auth=h('p',{class:'hint'},t('s.cd.spotifyAuthHint'));
-  spotify.append(field(t('s.cd.clientId'),c,'spotifyClientId'),field(t('s.cd.deviceId'),c,'spotifyDevice'),auth,
-    btn(t('s.cd.connect'),async()=>{
-      if(!await save())return; const j=await request('spotify/connect','GET');
-      const live=$('controlSettings');const result=h('p',{},t('s.cd.registerRedirect')+j.redirectUri,h('br'),h('a',{href:j.url,target:'_blank',rel:'noopener'},t('s.cd.continueSpotify')));live.prepend(result);
-    }),btn(t('s.cd.checkConn'),async()=>{const j=await request('spotify/state','GET');auth.textContent=j.connected?t('s.cd.connected'):j.error || t('s.cd.notConnected');}),
-    btn(t('s.cd.disconnect'),async()=>{await request('spotify/disconnect');auth.textContent=t('s.cd.disconnected');}));
-  root.append(spotify);
-  // Plex: the server address and token stay on this computer; the token goes to the server only, never to the player
-  const plexStatus=h('p',{class:'hint'});
-  // The connection key is read from the current config (cfg, not the captured c), so Apply JSON counts as a change.
-  const plexCheckSeq={n:0}, plexPickers=new Set();
-  const plexRefresh=()=>{plexPickers.forEach(f=>f()); plexListChanged();};
-  const plex=h('details',{},h('summary',{},t('s.cd.plexConn')),h('p',{class:'hint'},t('s.cd.plexHint')),
-    ...[['plexUrl','s.cd.plexUrl'],['plexToken','s.cd.plexToken','password'],['plexPlayerUrl','s.cd.plexPlayer']].map(([key,label,type])=>{
-      // autocomplete off, like the Immich and Discord fields: a browser's password autofill otherwise treats the address
-      // before the token field as a user name and blanks or replaces it
-      const f=field(t(label),c,key,type); const input=f.querySelector('input'); input.autocomplete='off'; input.spellcheck=false;
-      // a Check result belongs to the values it was checked with: an edit clears it and drops an answer still on its way,
-      // and a loaded playlist list no longer applies
-      input.addEventListener('input',()=>{plexCheckSeq.n++;plexStatus.textContent='';plexRefresh();}); return f; }),
-    btn(t('s.cd.plexCheck'),()=>{if(!plexSaved()){plexCheckSeq.n++;plexStatus.textContent=t('s.js.saveFirst');return;}plexGet('plex/check',plexCheckSeq,plexStatus,t('s.cd.plexChecking'),j=>{plexStatus.textContent=j.connected?(j.error||t('s.cd.connected')):j.error||t('s.cd.notConnected');});}),plexStatus);
-  root.append(plex);
   const integration=h('details',{},h('summary',{},t('s.cd.audioInt')),field(t('s.cd.mixerExe'),c,'mixerExecutable'),field(t('s.cd.mixerDll'),c,'mixerLibrary'));root.append(integration);
-  const hintsRaw={shortcut:'Target: existing shortcut ID.',app:'Target: application shortcut ID.',macro:'Target: macro shortcut ID.',snippet:'Target: text shortcut ID.',meeting:'Target: meeting shortcut ID.',discord:'Target: Discord shortcut ID.',focus:'Target: work/focus macro shortcut ID.',project:'Target: folder/project shortcut ID.',keys:'Target: chord, e.g. Ctrl+Shift+M.',text:'Target: text to type.',task:'Target: executable shortcut ID. Output remains on the computer.',server:'Target: executable shortcut ID. Stop affects only the process started by this control.',sound:'Target: full sound file path. Device: output ID. Value: volume 0–100.',radio:'Target: direct HTTP(S) stream or Windows-only HLS (.m3u8) URL. Device: output ID. Value: volume 0–100.',playlist:'Target: spotify:playlist:… (also album, track or episode).',midi:'Target: hex MIDI bytes, e.g. B0 07 {value}. Device: numeric output port. Value: 0–127.',osc:'Target: OSC address, e.g. /volume. Device: host:port. Value: whole number (sent as an OSC float).',service:'Target: Windows service name. Argument: start, stop, restart.',workflow:'Target: owner/repo. Argument: workflow filename. Device: optional branch/ref.','window-layout':'Target: process name. Argument: left, right, center, max.','display-profile':'Target: monitor ID. Argument: JSON with width, height, hz, optional x/y.','audio-route':'Target: process.exe. Device: output ID. Requires SoundVolumeView.',mixer:'Target: Strip[0].Gain or Bus[0].Gain. Value: −60 to 12 dB.','mixer-mute':'Target: Strip[0].Mute (or supported toggle). Value: 0 or 1.',presentation:'Target: POWERPNT or soffice. Argument: start, next, prev, end, blank.'};
+  const hintsRaw={shortcut:'Target: existing shortcut ID.',app:'Target: application shortcut ID.',macro:'Target: macro shortcut ID.',snippet:'Target: text shortcut ID.',meeting:'Target: meeting shortcut ID.',discord:'Target: Discord shortcut ID.',focus:'Target: work/focus macro shortcut ID.',project:'Target: folder/project shortcut ID.',keys:'Target: chord, e.g. Ctrl+Shift+M.',text:'Target: text to type.',task:'Target: executable shortcut ID. Output remains on the computer.',server:'Target: executable shortcut ID. Stop affects only the process started by this control.',sound:'Target: full sound file path. Device: output ID. Value: volume 0–100.',radio:'Target: direct HTTP(S) stream or Windows-only HLS (.m3u8) URL. Device: output ID. Value: volume 0–100.',midi:'Target: hex MIDI bytes, e.g. B0 07 {value}. Device: numeric output port. Value: 0–127.',osc:'Target: OSC address, e.g. /volume. Device: host:port. Value: whole number (sent as an OSC float).',service:'Target: Windows service name. Argument: start, stop, restart.',workflow:'Target: owner/repo. Argument: workflow filename. Device: optional branch/ref.','window-layout':'Target: process name. Argument: left, right, center, max.','display-profile':'Target: monitor ID. Argument: JSON with width, height, hz, optional x/y.','audio-route':'Target: process.exe. Device: output ID. Requires SoundVolumeView.',mixer:'Target: Strip[0].Gain or Bus[0].Gain. Value: −60 to 12 dB.','mixer-mute':'Target: Strip[0].Mute (or supported toggle). Value: 0 or 1.',presentation:'Target: POWERPNT or soffice. Argument: start, next, prev, end, blank.'};
   const hints = Object.fromEntries(Object.entries(hintsRaw).map(([k, v]) => [k, tl(v)]));
-  hints['plex-playlist'] = t('s.cd.plexPlaylistHint');
   const stationFilter = h('input', { type: 'search', placeholder: t('s.cd.filterStations'), style: { marginBottom: '6px' } });
   const stationList = h('div', { class: 'stack-list' });
   const radioDetails = h('details', {}, h('summary', {}, t('s.cd.stations')),
@@ -3741,7 +3231,6 @@ function renderControlSettings() {
   stationFilter.oninput = () => renderStations();
 
   const renderActions = () => {
-    plexPickers.clear();
     actions.replaceChildren(...c.actions.map((a) => {
       if (a.enabled === undefined) a.enabled = true;
       const box = h('details', {}, h('summary', {}, a.label || a.id));
@@ -3749,29 +3238,13 @@ function renderControlSettings() {
       const hint = h('p', { class: 'hint' }, hints[a.kind] || t('s.cd.selectKind'));
       const iconField = field(t('s.cd.iconUrl'), a, 'icon');
       iconField.hidden = a.kind !== 'radio';
-      // the playlist picker fills Target with the id of a playlist on the Plex server
       const targetField = field(t('s.cd.target'), a, 'target');
-      const plexPick = h('select', { 'aria-label': t('s.cd.plexChoose'), onchange: (e) => { if (!e.target.value) return; a.target = e.target.value; targetField.querySelector('input').value = a.target; changed(); } }, h('option', { value: '' }, t('s.cd.plexChoose')));
-      // the list belongs to the connection it was loaded with: when that changes, the picker goes back to "Choose"
-      const fillPick = () => {
-        const list = plexList && plexListKey === plexKey() ? plexList : null;
-        plexPick.replaceChildren(h('option', { value: '' }, list && !list.length ? t('s.cd.plexNone') : t('s.cd.plexChoose')), ...(list || []).map((p) => h('option', { value: p.id, selected: p.id === a.target }, p.name)));
-      };
-      plexPickers.add(fillPick); fillPick();
-      const plexLoadStatus = h('p', { class: 'hint' }), plexLoadSeq = { n: 0 };
-      // the button is not held until the answer comes, so a second press starts a newer request
-      const plexLoad = btn(t('s.cd.plexLoadLists'), () => { if (!plexSaved()) { plexLoadSeq.n++; plexLoadStatus.textContent = t('s.js.saveFirst'); return; } plexGet('plex/playlists', plexLoadSeq, plexLoadStatus, t('s.cd.plexLoading'), (list, key) => {
-        if (plexError(list)) { plexLoadStatus.textContent = plexError(list); return; }
-        plexList = Array.isArray(list) ? list : []; plexListKey = key; plexLoadStatus.textContent = ''; plexRefresh();
-      }); });
-      const plexBox = h('div', { class: 'field' }, plexLoad, plexPick, plexLoadStatus);
-      plexBox.hidden = a.kind !== 'plex-playlist';
-      kind.onchange = () => { a.kind = kind.value; hint.textContent = hints[a.kind]; iconField.hidden = a.kind !== 'radio'; plexBox.hidden = a.kind !== 'plex-playlist'; changed(); renderStations(); };
+      kind.onchange = () => { a.kind = kind.value; hint.textContent = hints[a.kind]; iconField.hidden = a.kind !== 'radio'; changed(); renderStations(); };
       const enField = field(t('s.cd.enabled'), a, 'enabled', 'checkbox');
       enField.querySelector('input').addEventListener('change', () => renderStations());
       const lblField = field(t('s.cd.controlLabel'), a, 'label');
       lblField.querySelector('input').addEventListener('change', () => renderStations());
-      box.append(enField, field(t('s.cd.controlId'), a, 'id'), lblField, h('label', {}, t('s.cd.controlKind')), kind, hint, targetField, plexBox, iconField, field(t('s.cd.argument'), a, 'argument'), field(t('s.cd.device'), a, 'device'), field(t('s.cd.value'), a, 'value', 'number'));
+      box.append(enField, field(t('s.cd.controlId'), a, 'id'), lblField, h('label', {}, t('s.cd.controlKind')), kind, hint, targetField, iconField, field(t('s.cd.argument'), a, 'argument'), field(t('s.cd.device'), a, 'device'), field(t('s.cd.value'), a, 'value', 'number'));
       const output = h('pre', { style: { maxHeight: '240px', overflow: 'auto', whiteSpace: 'pre-wrap' } });
       box.append(btn(t('s.cd.showOutput'), async () => { const r = await fetch('/api/controls/task-output/' + encodeURIComponent(a.id)); if (!r.ok) throw new Error(t('s.cd.outputUnavailable')); output.textContent = await r.text(); }), btn(t('s.cd.removeControl'), () => { c.actions = c.actions.filter((x) => x !== a); changed(); renderActions(); }), output);
       return box;
@@ -4059,9 +3532,9 @@ function bindLanguage() {
     renderPages();
     renderDeck();
     renderRules();
-    renderCalendars();
-    renderFeeds();
-    renderCameras();
+   
+   
+   
     renderConsole();
     renderCharge();
     if (typeof queuePreview === 'function') queuePreview();
@@ -4098,14 +3571,12 @@ function bindForm() {
       if (p === 'charge.method') renderCharge();
       if (p === 'lan.enabled') renderLanStatus();
       if (p === 'bridge.notifications') renderBridge();
-      if (p === 'photos.source' || p === 'photos.immichUrl' || p === 'photos.immichKey') renderPhotoSource();
       changed();
     };
   });
   bindCodexBar();
   renderClaudeDirs();
   renderBridge();
-  renderPhotoSource();
   $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
 }
 
@@ -4246,13 +3717,11 @@ async function loadInfo() {
 // hand-trimmed paste in Apply JSON — gets the same defaults a fresh load does before anything renders.
 function fillDefaults() {
   cfg.libreHardwareMonitorPort ??= 8085;
-  cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
+  cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
   cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
     showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
-  cfg.steam ??= { enabled: false };
-  cfg.stocks ??= [];
   cfg.workBuddy = { sessions: false, phoneApprovals: false, onlyWhenAway: false, timeoutSec: 90, ...cfg.workBuddy };
 }
 
@@ -4266,8 +3735,8 @@ async function load() {
   // in English that has display.language = "vi" would otherwise render every editor in English and never rebuild them
   if (window.PhoneBoxI18n) applyLanguageUi(cfg.display?.language || 'auto');
   else localizeCatalog();
-  renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderCharge(); bindForm();
-  // the editors fill in the sections and fields they own (feeds, cameras, an action's "enabled", ...), so the
+  renderPages(); renderDeck(); renderRules(); renderConsole(); renderNetAdapters(); renderCharge(); bindForm();
+  // the editors fill in the sections and fields they own (an action's "enabled", ...), so the
   // baseline is taken after they ran: otherwise a freshly loaded page already counts as unsaved, and Revert can never
   // get back to a clean state
   saved = JSON.stringify(cfg);
@@ -4306,7 +3775,7 @@ async function doSave() {
 }
 
 $('save').onclick = save;
-$('revert').onclick = () => { cfg = JSON.parse(saved); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); };
+$('revert').onclick = () => { cfg = JSON.parse(saved); renderPages(); renderDeck(); renderRules(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); };
 // Over USB this also wakes the phone and brings the panel to the front (adb); over Wi-Fi the phone switches to the
 // page selected in the editor through the live stream.
 $('openPhone').onclick = async () => {
@@ -4462,7 +3931,7 @@ $('applyJson').onclick = () => {
     cfg = c;
     fillDefaults();
     $('jsonErr').textContent = '';
-    renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); toast(t('s.jsonLoaded'));
+    renderPages(); renderDeck(); renderRules(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); toast(t('s.jsonLoaded'));
   }
   catch (e) { $('jsonErr').textContent = e instanceof SyntaxError ? tc('Invalid settings JSON.') : e.message; }
 };
