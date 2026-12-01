@@ -46,3 +46,5 @@ jobs:
           done
       - name: Python syntax
         run: python3 -m py_compile linux/bin/kochidesk-input tools/*.py
+      - name: Release metadata
+        run: python3 tools/check-release.py

@@ -11,20 +11,21 @@ Thanks for wanting to help. KochiDesk is a small project, so keep changes focuse
 | `android/` | The phone app: a thin Kotlin shell around the panel in `app/src/main/assets/www` (plain ES modules, no build step). |
 | `linux/` | The `kochidesk` CLI, input daemon, systemd user units, Hyprland helpers and Wayland shims. |
 | `scripts/` | `build.sh`, `install.sh`, `uninstall.sh`. |
-| `tools/` | Web demo server, smoke tests, Playwright UI tests (`tools/ui-tests`), locale sync. |
+| `tools/` | Agent smoke test, release metadata check, Kotlin JVM checks for the phone bridge, locale sync. |
 | `docs/` | User guides; `AGENTS.md` is the setup runbook for AI coding agents. |
 
 ## Build and test
 
 ```sh
 scripts/build.sh                              # agent + APK into dist/ (see docs/BUILD.md for the SDKs)
-dotnet test agent/KochiDesk.Agent.Tests       # agent tests
-python3 tools/demo-server.py 8791             # the panel in a browser with made-up data
-(cd tools/ui-tests && npm ci && npx playwright test)   # browser tests against the demo
+dotnet test agent/KochiDesk.Agent.Tests       # agent tests (xUnit)
+python3 tools/check-release.py                # versions, changelog, widget catalog, translations
+python3 tools/smoke-agent.py dist/agent-linux-x64/KochiDeskAgent --version <version>   # the built agent's real API
+python3 tools/test-agent-stream.py            # phone link checks (after one Android build)
+python3 tools/test-bridge-checks.py
 ```
 
-Smoke-test an agent build on a spare port without touching your real setup:
-`KochiDeskAgent --port 18775 --config /tmp/kd-test/config.json`.
+The smoke test runs the agent on a spare port with a throwaway config, so it never touches your real setup.
 
 ## Guidelines
 
