@@ -1,40 +1,20 @@
 #!/usr/bin/env bash
-# Removes the KochiDesk agent on Linux / macOS.
-#   ./scripts/uninstall.sh            # agent + autostart entry (settings are kept)
-#   ./scripts/uninstall.sh --purge    # ... and the settings, logs and pushed data
-#   ./scripts/uninstall.sh --apk      # ... and the panel app on the connected phone
+# Remove KochiDesk from this computer (and, with --phone, the app from connected phones).
+# Your settings stay in ~/.config/KochiDesk unless you pass --purge.
 set -euo pipefail
-purge=0; apk=0
-for a in "$@"; do
-  case "$a" in
-    --purge) purge=1 ;;
-    --apk) apk=1 ;;
-    -h|--help)
-      printf '%s\n' 'Usage: uninstall.sh [--purge] [--apk]' \
-        'Remove the agent and its autostart entry. Settings are kept unless --purge is set.' \
-        'Use --apk to also remove the app from the connected phone.'
-      exit 0 ;;
-    *) echo "unknown option: $a (see --help)" >&2; exit 2 ;;
-  esac
-done
-
-if [ "$(uname -s)" = Darwin ]; then
-  plist="$HOME/Library/LaunchAgents/io.github.saadibnainan.kochidesk.agent.plist"
-  launchctl unload "$plist" 2>/dev/null || true
-  rm -f "$plist" "$(dirname "$plist")/io.github.saadibnainan.kochidesk.app.plist"   # and KochiDesk.app's "Start at Login"
-  base="$HOME/Library/Application Support/KochiDesk"
-  conf="$base"
-else
-  if command -v systemctl >/dev/null; then
-    systemctl --user disable --now kochidesk.service 2>/dev/null || true
-    rm -f "$HOME/.config/systemd/user/kochidesk.service"
-    systemctl --user daemon-reload 2>/dev/null || true
-  fi
-  base="${XDG_DATA_HOME:-$HOME/.local/share}/KochiDesk"
-  conf="${XDG_CONFIG_HOME:-$HOME/.config}/KochiDesk"
+phone=0 purge=0
+for a in "$@"; do case "$a" in --phone) phone=1 ;; --purge) purge=1 ;; *) echo "usage: uninstall.sh [--phone] [--purge]" >&2; exit 2 ;; esac; done
+UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+systemctl --user disable --now kochidesk.service kochidesk-input.service kochidesk-adb.service 2>/dev/null || true
+rm -f "$UNITS"/kochidesk.service "$UNITS"/kochidesk-input.service "$UNITS"/kochidesk-adb.service
+systemctl --user daemon-reload
+if [ "$phone" = 1 ] && command -v adb >/dev/null; then
+  for p in $(adb devices | awk 'NR>1 && $2=="device" {print $1}'); do
+    adb -s "$p" reverse --remove tcp:8775 2>/dev/null || true
+    adb -s "$p" uninstall io.github.saadibnainan.kochidesk && echo "removed the app from $p"
+  done
 fi
-pkill -x KochiDeskAgent 2>/dev/null || true
-rm -rf "$base/app" "$base/updates"
-if [ "$purge" = 1 ]; then rm -rf "$base" "$conf"; fi
-if [ "$apk" = 1 ] && command -v adb >/dev/null; then adb uninstall io.github.saadibnainan.kochidesk || true; fi
-echo "KochiDesk removed."
+rm -f "$HOME/.local/bin/kochidesk"
+rm -rf "$HOME/.local/share/KochiDesk"
+[ "$purge" = 1 ] && rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/KochiDesk"
+echo "KochiDesk removed${purge:+}. $([ "$purge" = 1 ] && echo "Settings deleted." || echo "Settings kept in ~/.config/KochiDesk.")"

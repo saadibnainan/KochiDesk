@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# kochidesk-ws-step next|prev — the Trackpad's three-finger swipe on Hyprland (hidden shortcuts ws-next / ws-prev).
+# Desktops are numbered 1, 2, 3…: "prev" stops at 1; "next" goes up to ONE empty desktop past the last one with
+# windows (GNOME-style), so a swipe always has somewhere to go but never piles up empty desktops.
+set -u
+dir="${1:-}"; case "$dir" in next|prev) ;; *) echo "usage: kochidesk-ws-step next|prev" >&2; exit 2 ;; esac
+command -v hyprctl >/dev/null && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || exit 0   # not Hyprland: the swipe does nothing
+mon=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
+cur=$(hyprctl activeworkspace -j | jq '.id')
+last=$(hyprctl workspaces -j | jq --arg m "$mon" '[.[] | select(.monitor == $m and .id > 0 and .windows > 0) | .id] | max // 1')
+if [ "$dir" = next ]; then target=$((cur + 1)); [ "$target" -le $((last + 1)) ] || exit 0
+else target=$((cur - 1)); [ "$target" -ge 1 ] || exit 0; fi
+# Hyprland with a Lua config takes Lua dispatchers; a classic hyprland.conf takes "workspace N"
+hyprctl dispatch "hl.dsp.focus({ workspace = \"$target\" })" 2>/dev/null | grep -qi error && exec hyprctl dispatch workspace "$target"
+exit 0

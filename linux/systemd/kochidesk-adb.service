@@ -1,0 +1,11 @@
+[Unit]
+Description=KochiDesk: reconnect a phone that uses Wireless debugging
+
+[Service]
+ExecStart=%h/.local/share/KochiDesk/bin/kochidesk-adb-reconnect
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

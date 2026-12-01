@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# xdotool → kochidesk-input bridge, for the KochiDesk Trackpad on Linux (Wayland or X11).
+# The agent drives the mouse on Linux through xdotool. This stand-in is first on the kochidesk service's PATH only
+# (linux/systemd/kochidesk.service). It translates the calls the agent makes (KeySender.cs):
+#   mousemove_relative -- DX DY | click [--repeat N] BTN | mousedown BTN | mouseup BTN
+# into one line for the kochidesk-input user service (a high-resolution virtual pointer).
+# Wheel buttons 4-7 arrive as FINE steps: the panel sends its scroll 8x finer, kochidesk-input plays each as 1/8 notch.
+# Without kochidesk-input it falls back to ydotool (the old bridge, coarser: whole notches only).
+set -u
+fifo="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/kochidesk-input.fifo"
+cmd="${1:-}"; shift || true
+rep=1
+if [ "$cmd" = click ] && [ "${1:-}" = "--repeat" ]; then rep="${2:-1}"; shift 2; fi
+[ "${1:-}" = "--" ] && shift
+case "$cmd" in
+  mousemove_relative) line="m ${1:-0} ${2:-0}" ;;
+  click)
+    case "${1:-1}" in
+      4) line="w $rep" ;; 5) line="w -$rep" ;; 6) line="h -$rep" ;; 7) line="h $rep" ;;
+      1|2|3) line="c $1 $rep" ;; *) exit 2 ;;
+    esac ;;
+  mousedown) line="d ${1:-1}" ;;
+  mouseup) line="u ${1:-1}" ;;
+  getactivewindow) exit 1 ;;
+  *) echo "xdotool bridge: unsupported command: $cmd" >&2; exit 2 ;;
+esac
+if [ -p "$fifo" ]; then
+  exec 3<>"$fifo"    # read-write open never blocks, even if the daemon is gone
+  printf '%s\n' "$line" >&3
+  exit 0
+fi
+# fallback: ydotool (ydotoold user service)
+export YDOTOOL_SOCKET="${YDOTOOL_SOCKET:-${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/.ydotool_socket}"
+set -- $line
+case "$1" in
+  m) exec ydotool mousemove -- "$2" "$3" ;;
+  w) n=$(( $2 / 8 )); [ "$n" -ne 0 ] && exec ydotool mousemove --wheel -- 0 "$n"; exit 0 ;;
+  h) n=$(( $2 / 8 )); [ "$n" -ne 0 ] && exec ydotool mousemove --wheel -- "$n" 0; exit 0 ;;
+  c) code=$(case "$2" in 1) echo 0xC0;; 3) echo 0xC1;; 2) echo 0xC2;; esac); for ((i = 0; i < $3; i++)); do ydotool click "$code"; done ;;
+  d) exec ydotool click "$(case "$2" in 1) echo 0x40;; 3) echo 0x41;; 2) echo 0x42;; esac)" ;;
+  u) exec ydotool click "$(case "$2" in 1) echo 0x80;; 3) echo 0x81;; 2) echo 0x82;; esac)" ;;
+esac
