@@ -1,10 +1,34 @@
-# Security policy
+# Security
 
-Please report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/ersinkoc/phonebox/security/advisories/new).
-Include the affected version, operating system, connection mode (USB or paired Wi-Fi), reproduction steps and impact.
-Do not include access tokens, pairing keys, calendar URLs or personal session transcripts.
+KochiDesk is a local tool: the phone and the computer talk over a USB cable or your own network. This page says who can
+reach what, so you can decide whether the setup fits you.
 
-Security fixes target the latest release. Install the latest agent and Android app together when a fix changes both sides.
+## Threat model in plain words
 
-PhoneBox can run shortcuts and control local applications. Keep the agent on loopback, its key-checked USB tunnel or its
-authenticated, pinned-TLS Wi-Fi connection. Custom HTML widgets are sandboxed; they must use the documented widget messaging interface.
+| Who | What they can do |
+|---|---|
+| **Programs running as you** | Everything you can: they can read your files, including the local key. KochiDesk does not try to protect you from your own account. |
+| **Other accounts on the same computer** | Nothing. They can reach `127.0.0.1:8775`, but every request needs the key in `~/.config/KochiDesk/local-key` (mode 0600). |
+| **Web pages in your browser** | Nothing. Requests from other sites are refused (Origin and Sec-Fetch checks), the Host header blocks DNS rebinding, and the browser's key is an HttpOnly, SameSite=Strict cookie no script can read. |
+| **Other apps on the phone** | Nothing useful. The USB tunnel needs TLS with a certificate pinned by the KochiDesk app and a key the app hands to the agent through adb only. |
+| **Devices on your Wi-Fi** | Nothing while Wi-Fi is off (the default). When on: pairing (a one-time code shown on your screen), TLS with a pinned certificate, a per-phone key, and only the phone API. Revoke a phone in Settings › Phones. |
+| **The internet** | Nothing comes in. Going out only happens for the features you switch on in Settings › Internet (see docs/PRIVACY.md). |
+
+## Things you should know
+
+- **USB debugging and Wireless debugging give the paired computer full control of the phone.** Pair only with your own
+  computer, turn them off on a phone you also use for other things when you are not using KochiDesk, and never accept
+  a debugging prompt you did not expect.
+- **Shortcuts run commands.** The phone can only trigger shortcuts you made on the computer; it cannot send its own
+  command. Treat anyone who can edit your settings as someone who can run commands as you.
+- **The AI permission hooks** (`/api/hooks/...`) need no key: they only put a question on the phone and wait for your
+  answer. The worst another local account can do with them is show you a fake prompt — read prompts before approving.
+- **The trackpad and keys** go through `kochidesk-input`, whose pipe (`$XDG_RUNTIME_DIR/kochidesk-input.fifo`) only your
+  account can write; a key held longer than 8 s is released automatically.
+- **The signing key** (`~/.local/share/kochidesk-build`) never goes into the repository. A genuine APK has the
+  certificate fingerprint printed in README.md.
+
+## Reporting a problem
+
+This is a personal project without a public tracker. If you got KochiDesk from its author and find a security problem,
+tell them directly and privately; do not post details publicly before it is fixed.
