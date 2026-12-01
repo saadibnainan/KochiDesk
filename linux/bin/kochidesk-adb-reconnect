@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# kochidesk-adb-reconnect — keeps a Wireless-debugging phone connected (user service kochidesk-adb).
+# Android picks a new port for wireless debugging every time it is turned on, and adb drops the link when the phone
+# sleeps or the Wi-Fi blinks. Every 15 s: if no phone is connected, look the phone up again over mDNS (on the local
+# network only) and connect. Phones on USB are left alone.
+set -u
+adb=${KOCHIDESK_ADB:-adb}
+command -v "$adb" >/dev/null || { echo "kochidesk-adb-reconnect: adb is not installed" >&2; exit 1; }
+# A phone on USB that exposes an ADB interface (class ff/42/01) in sysfs.
+usb_adb_present() {
+  local d
+  for d in /sys/bus/usb/devices/*:*; do
+    [ "$(cat "$d/bInterfaceClass" 2>/dev/null)/$(cat "$d/bInterfaceSubClass" 2>/dev/null)/$(cat "$d/bInterfaceProtocol" 2>/dev/null)" = ff/42/01 ] && return 0
+  done
+  return 1
+}
+last_restart=0
+while :; do
+  if ! "$adb" devices | awk 'NR>1 && $2=="device"' | grep -q .; then
+    # Boot race: if the adb server starts before udev grants access to a phone that is slow to enumerate, it never
+    # looks at that phone again. A USB ADB interface with no usable adb device → restart the server (at most once a minute).
+    now=$(date +%s)
+    # Skip phones adb does list (unauthorized/offline): a restart doesn't help those. Restart for none or "no permissions".
+    listed=$("$adb" devices | awk 'NR>1 && NF && !/no permissions/' | grep -c .)
+    if [ "$listed" -eq 0 ] && usb_adb_present && [ $((now - last_restart)) -ge 60 ]; then
+      last_restart=$now
+      echo "kochidesk-adb-reconnect: phone on USB but adb can't see it; restarting the adb server"
+      "$adb" kill-server >/dev/null 2>&1; "$adb" start-server >/dev/null 2>&1
+      continue
+    fi
+    # _adb-tls-connect._tcp: phones that were paired before (adb pair); first pairing is a one-time step (kochidesk pair)
+    "$adb" mdns services 2>/dev/null | awk '/_adb-tls-connect/ {print $NF}' | sort -u | while read -r addr; do
+      "$adb" connect "$addr" >/dev/null 2>&1 && echo "kochidesk-adb-reconnect: connected $addr"
+    done
+  fi
+  sleep 15
+done

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# kochidesk-key down|up KEY — press or let go of a key on kochidesk-input's virtual keyboard (left right up down
+# backspace delete home end). The Remote keyboard's hidden shortcuts kb-<key>-down / kb-<key>-up call this, so a held
+# key repeats at the desktop's own rate, like a real keyboard.
+set -u
+fifo="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/kochidesk-input.fifo"
+case "${1:-}" in down) op=kd ;; up) op=ku ;; *) echo "usage: kochidesk-key down|up KEY" >&2; exit 2 ;; esac
+[ -p "$fifo" ] || { echo "kochidesk-key: kochidesk-input is not running (systemctl --user start kochidesk-input)" >&2; exit 1; }
+exec 3<>"$fifo"
+printf '%s %s\n' "$op" "${2:-}" >&3

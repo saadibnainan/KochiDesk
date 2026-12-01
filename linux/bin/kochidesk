@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# kochidesk — one command for the KochiDesk agent and the phone, for people and for AI coding agents.
+# Every subcommand prints plain lines; "doctor" ends each check with OK, WARN or FAIL and a fix.
+set -u
+
+KD_HOME="${KOCHIDESK_HOME:-$HOME/.local/share/KochiDesk}"
+KD_CONFIG="${KOCHIDESK_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/KochiDesk}"
+KD_PORT="${KOCHIDESK_PORT:-8775}"
+KD_URL="http://127.0.0.1:$KD_PORT"
+KD_PKG="io.github.saadibnainan.kochidesk"
+KD_SRC_FILE="$KD_HOME/source"           # where the installer recorded the source checkout
+ADB="${KOCHIDESK_ADB:-adb}"
+
+die() { echo "kochidesk: $*" >&2; exit 1; }
+key() { [ -r "$KD_CONFIG/local-key" ] || die "no local key at $KD_CONFIG/local-key (is the agent installed and started once?)"; tr -d '\n' < "$KD_CONFIG/local-key"; }
+api() { # api METHOD PATH [JSON]
+  local m="$1" p="$2" body="${3:-}"
+  if [ -n "$body" ]; then
+    curl -fsS --noproxy 127.0.0.1 --max-time 15 -X "$m" -H "X-KochiDesk-Key: $(key)" -H 'Content-Type: application/json' --data-binary "$body" "$KD_URL$p"
+  else
+    curl -fsS --noproxy 127.0.0.1 --max-time 15 -X "$m" -H "X-KochiDesk-Key: $(key)" "$KD_URL$p"
+  fi
+}
+src() { local s="${KOCHIDESK_SRC:-}"; [ -n "$s" ] || { [ -r "$KD_SRC_FILE" ] && s=$(cat "$KD_SRC_FILE"); }; [ -n "$s" ] && [ -d "$s" ] || die "source checkout not found (set KOCHIDESK_SRC)"; echo "$s"; }
+phones() { "$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1}'; }
+
+usage() {
+  cat <<'EOF'
+kochidesk — KochiDesk desk panel
+
+  status                 agent, phone and versions at a glance
+  doctor                 check everything; prints a fix for each problem
+  settings               open the settings page in the browser (hands the local key over once)
+  start | stop | restart the agent's user service
+  logs [-f]              the agent's log
+  pair                   pair a phone over Wi-Fi (Android 11+ Wireless debugging), one time
+  connect [IP:PORT]      connect a paired Wi-Fi phone now (no argument: find it on the local network)
+  install-apk [APK]      install or update the phone app (default: the one next to the agent) and open it
+  notify TITLE [TEXT] [--level info|ok|warn|error] [--seconds N] [--quiet-hours HH:MM-HH:MM]
+                         show a note on the phone (no vibration inside the quiet hours)
+  profile export [FILE]  save the settings (layout, pages, shortcuts) as JSON, without keys or tokens
+  profile import FILE    load settings saved with "profile export"
+  build [--release]      build the agent and the phone app from the source checkout
+  api METHOD PATH [JSON] call the local API with the key (for scripts and AI agents)
+  version
+EOF
+}
+
+cmd_status() {
+  printf 'agent service: %s\n' "$(systemctl --user is-active kochidesk 2>/dev/null || true)"
+  if info=$(api GET /api/info 2>/dev/null); then
+    printf 'agent: %s, phone connected: %s\n' "$(printf '%s' "$info" | jq -r .version)" "$(printf '%s' "$info" | jq -r .connected)"
+  else echo "agent: not answering on $KD_URL"; fi
+  local p; for p in $(phones); do
+    printf 'phone %s: %s, KochiDesk app %s\n' "$p" "$("$ADB" -s "$p" shell getprop ro.product.model 2>/dev/null | tr -d '\r')" \
+      "$("$ADB" -s "$p" shell dumpsys package "$KD_PKG" 2>/dev/null | awk -F= '/versionName=/ {print $2; exit}' | tr -d '\r' || true)"
+  done
+  [ -n "$(phones)" ] || echo "phone: none connected over adb"
+}
+
+ok() { echo "OK    $*"; }
+warn() { echo "WARN  $*"; }
+fail() { echo "FAIL  $*"; FAILED=1; }
+cmd_doctor() {
+  FAILED=0
+  command -v "$ADB" >/dev/null && ok "adb: $("$ADB" version | head -1)" || fail "adb missing — install android-tools (Arch: pacman -S android-tools; Debian/Ubuntu: apt install adb; Fedora: dnf install android-tools)"
+  command -v curl >/dev/null && ok "curl" || fail "curl missing"
+  command -v jq >/dev/null && ok "jq" || warn "jq missing — status output is shorter without it"
+  [ -x "$KD_HOME/app/KochiDeskAgent" ] && ok "agent installed: $KD_HOME/app" || fail "agent not installed — run scripts/install.sh from the source checkout"
+  if systemctl --user is-active -q kochidesk; then ok "service kochidesk running"; else fail "service kochidesk not running — kochidesk start; then kochidesk logs"; fi
+  if [ -r "$KD_CONFIG/local-key" ]; then
+    local mode; mode=$(stat -c %a "$KD_CONFIG/local-key")
+    [ "$mode" = 600 ] && ok "local key is private (0600)" || fail "local key is mode $mode — chmod 600 $KD_CONFIG/local-key"
+  else warn "no local key yet — it is made when the agent first starts"; fi
+  if api GET /api/info >/dev/null 2>&1; then ok "agent answers on $KD_URL"; else fail "agent does not answer on $KD_URL — kochidesk logs"; fi
+  local p n=0
+  for p in $(phones); do
+    n=$((n + 1))
+    if "$ADB" -s "$p" shell pm list packages 2>/dev/null | grep -q "package:$KD_PKG\$"; then ok "phone $p has the KochiDesk app"
+    else fail "phone $p has no KochiDesk app — kochidesk install-apk"; fi
+    "$ADB" -s "$p" reverse --list 2>/dev/null | grep -q "tcp:$KD_PORT" && ok "phone $p: USB tunnel tcp:$KD_PORT" \
+      || warn "phone $p: no USB tunnel yet (fine over Wi-Fi; over USB the agent adds it within a few seconds)"
+  done
+  [ "$n" -gt 0 ] || warn "no phone over adb — USB: enable Developer options › USB debugging and accept the prompt; Wi-Fi: kochidesk pair"
+  "$ADB" devices 2>/dev/null | grep -q unauthorized && fail "a phone is 'unauthorized' — unlock it and accept the USB debugging prompt"
+  if [ -w /dev/uinput ] && python3 -c 'import evdev' 2>/dev/null; then
+    systemctl --user is-active -q kochidesk-input && ok "trackpad/keyboard input (kochidesk-input) running" || warn "kochidesk-input not running — systemctl --user enable --now kochidesk-input"
+  else
+    warn "trackpad and remote keys need /dev/uinput and python-evdev (one-time, as root): see docs/LINUX.md › Trackpad"
+  fi
+  if cfg=$(api GET /api/settings 2>/dev/null); then
+    printf 'INFO  internet features: weather=%s ai-usage=%s radio=%s (Settings › Internet)\n' \
+      "$(printf '%s' "$cfg" | jq -r '.internet.weather // false')" "$(printf '%s' "$cfg" | jq -r '.internet.aiUsage // false')" "$(printf '%s' "$cfg" | jq -r '.internet.radio // false')"
+    printf 'INFO  Wi-Fi port: %s\n' "$(printf '%s' "$cfg" | jq -r 'if .lan.enabled then "on (port \(.lan.port))" else "off" end')"
+  fi
+  [ "$FAILED" = 0 ] && echo "doctor: all good" || { echo "doctor: problems found (see FAIL lines)"; return 1; }
+}
+
+cmd_settings() {
+  local url="$KD_URL/?key=$(key)"
+  if command -v xdg-open >/dev/null; then xdg-open "$url" >/dev/null 2>&1 &
+  elif command -v open >/dev/null; then open "$url"
+  else echo "open this address in a browser on this computer (it contains your local key — do not share it):"; echo "$url"; fi
+}
+
+cmd_pair() {
+  command -v "$ADB" >/dev/null || die "adb is not installed"
+  cat <<'EOF'
+On the phone: Settings › Developer options › Wireless debugging › turn on › "Pair device with pairing code".
+It shows an IP address and port and a six-digit code (both phone and computer must be on the same Wi-Fi).
+EOF
+  local addr code
+  read -r -p "IP address and port shown under the code (e.g. 192.168.1.23:37099): " addr
+  read -r -p "Six-digit pairing code: " code
+  "$ADB" pair "$addr" "$code" || die "pairing failed — check the address and code and try again"
+  echo "Paired. Connecting…"
+  cmd_connect
+}
+
+cmd_connect() {
+  if [ -n "${1:-}" ]; then "$ADB" connect "$1"; return; fi
+  local found
+  found=$("$ADB" mdns services 2>/dev/null | awk '/_adb-tls-connect/ {print $NF}' | sort -u)
+  [ -n "$found" ] || die "no phone found on the local network — is Wireless debugging on? (or: kochidesk connect IP:PORT from the Wireless debugging screen)"
+  local a; for a in $found; do "$ADB" connect "$a"; done
+}
+
+cmd_install_apk() {
+  local apk="${1:-}"
+  [ -n "$apk" ] || apk=$(ls -t "$KD_HOME"/app/KochiDesk-*.apk 2>/dev/null | head -1)
+  [ -n "$apk" ] && [ -f "$apk" ] || die "no APK given and none found in $KD_HOME/app"
+  local p ps; ps=$(phones); [ -n "$ps" ] || die "no phone connected over adb (kochidesk doctor)"
+  for p in $ps; do
+    echo "installing $(basename "$apk") on $p…"
+    "$ADB" -s "$p" install -r "$apk" || die "install failed on $p (a different signing key? then uninstall the old app first: adb uninstall $KD_PKG)"
+    "$ADB" -s "$p" shell am start -n "$KD_PKG/.MainActivity" >/dev/null 2>&1 || true
+  done
+  # the agent re-reads the app's USB key after an install
+  systemctl --user restart kochidesk 2>/dev/null || true
+  echo "done"
+}
+
+cmd_notify() {
+  local title="" text="" level=info seconds=8 quiet="" vibrate=true
+  while [ $# -gt 0 ]; do
+    case "$1" in --level) level="$2"; shift 2 ;; --seconds) seconds="$2"; shift 2 ;; --quiet-hours) quiet="$2"; shift 2 ;;
+      *) if [ -z "$title" ]; then title="$1"; else text="${text:+$text }$1"; fi; shift ;; esac
+  done
+  [ -n "$title" ] || die "usage: kochidesk notify TITLE [TEXT] [--level info|ok|warn|error] [--seconds N]"
+  if [ -n "$quiet" ]; then # HH:MM-HH:MM, may wrap past midnight
+    local now from to; now=$(date +%H%M); from=${quiet%-*}; to=${quiet#*-}; from=${from/:/}; to=${to/:/}
+    if [ "$from" -le "$to" ]; then [ "$now" -ge "$from" ] && [ "$now" -lt "$to" ] && vibrate=false
+    else { [ "$now" -ge "$from" ] || [ "$now" -lt "$to" ]; } && vibrate=false; fi
+  fi
+  local body; body=$(jq -cn --arg t "$title" --arg x "$text" --arg l "$level" --argjson s "$seconds" --argjson v "$vibrate" '{title:$t,text:$x,level:$l,seconds:$s,vibrate:$v}')
+  api POST /api/notify "$body" >/dev/null || { echo "kochidesk: the panel was not reached (agent not running?)" >&2; return 0; }
+}
+
+cmd_profile() {
+  case "${1:-}" in
+    export)
+      # secrets stay on this computer: a profile is safe to keep in a dotfiles repository or hand to someone
+      local strip='del(.lan.token, .lan.webhookToken, .homeAssistant.token)'
+      if [ -n "${2:-}" ]; then api GET /api/settings | jq "$strip" > "$2" && echo "saved $2 (without keys and tokens)"; else api GET /api/settings | jq "$strip"; fi ;;
+    import)
+      [ -f "${2:-}" ] || die "usage: kochidesk profile import FILE"
+      # keep this computer's own Wi-Fi keys: a profile from elsewhere must not replace them (paired phones stay paired)
+      local cur; cur=$(api GET /api/settings) || die "the agent does not answer"
+      api PUT /api/settings "$(jq -c --argjson cur "$cur" '.lan = ((.lan // {}) + {token: $cur.lan.token, webhookToken: $cur.lan.webhookToken})' "$2")" >/dev/null \
+        && echo "imported $2" ;;
+    *) die "usage: kochidesk profile export [FILE] | import FILE" ;;
+  esac
+}
+
+case "${1:-help}" in
+  status) cmd_status ;;
+  doctor) cmd_doctor ;;
+  settings|open) cmd_settings ;;
+  start|stop|restart) systemctl --user "$1" kochidesk ;;
+  logs) shift; if [ "${1:-}" = -f ]; then tail -n 50 -f "$KD_HOME/agent.log"; else tail -n 200 "$KD_HOME/agent.log"; fi ;;
+  pair) cmd_pair ;;
+  connect) shift; cmd_connect "$@" ;;
+  install-apk) shift; cmd_install_apk "$@" ;;
+  notify) shift; cmd_notify "$@" ;;
+  profile) shift; cmd_profile "$@" ;;
+  build) shift; exec "$(src)/scripts/build.sh" "$@" ;;
+  api) shift; [ $# -ge 2 ] || die "usage: kochidesk api METHOD PATH [JSON]"; api "$@"; echo ;;
+  version|--version) api GET /api/info 2>/dev/null | jq -r '"KochiDesk " + .version' || echo "KochiDesk (agent not running)" ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 2 ;;
+esac

@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""kochidesk-input — a virtual pointer and keyboard for the KochiDesk Trackpad and Remote keyboard on Linux (Wayland and X11).
+
+The KochiDesk agent drives the mouse on Linux through `xdotool`; the stand-in ~/.local/share/KochiDesk/shims/xdotool
+turns each call into one line on the FIFO $XDG_RUNTIME_DIR/kochidesk-input.fifo (mode 0600: only this user can write it),
+and this daemon (user service kochidesk-input)
+plays it on its own uinput device:
+    m DX DY        relative move
+    c BTN N        click button N times (1 left, 2 middle, 3 right)
+    d BTN / u BTN  button down / up
+    w N            vertical scroll, N fine steps (+ up)      h N   horizontal scroll, N fine steps (+ right)
+    kd KEY / ku KEY  key down / up on a second device ("kochidesk-keyboard": left right up down backspace delete home
+                   end), so a held key repeats at the desktop's own rate like a real keyboard (kochidesk-key).
+                   A key still down after HOLD_MAX seconds is let go, so a lost "up" can never leave it repeating.
+Scrolling is high resolution, like a laptop touchpad: a fine step is 1/FINE of a wheel notch (REL_WHEEL_HI_RES, the
+"value120" scroll that Firefox and GTK turn into smooth pixel scrolling); the old notch events are still sent every
+whole notch for programs that only read those. The phone sends its scroll FINE times finer to match (the panel
+does this on Linux, controls.js), so a two-finger scroll moves the page a few pixels at a time instead of a notch at a time.
+"""
+import os, select, signal, sys, time
+from evdev import UInput, ecodes as e
+
+FINE = 8                      # fine steps per notch
+STEP = 120 // FINE            # hi-res units per fine step
+FIFO = os.path.join(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}'), 'kochidesk-input.fifo')
+BTN = {1: e.BTN_LEFT, 2: e.BTN_MIDDLE, 3: e.BTN_RIGHT}
+KEYS = {'left': e.KEY_LEFT, 'right': e.KEY_RIGHT, 'up': e.KEY_UP, 'down': e.KEY_DOWN, 'backspace': e.KEY_BACKSPACE,
+        'delete': e.KEY_DELETE, 'home': e.KEY_HOME, 'end': e.KEY_END}
+HOLD_MAX = 8.0
+held = {}  # key name -> time it went down
+
+ui = UInput({e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL, e.REL_WHEEL_HI_RES, e.REL_HWHEEL_HI_RES],
+             e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE]},
+            name='kochidesk-trackpad', vendor=0x1d6b, product=0x0104, version=1)
+kb = UInput({e.EV_KEY: list(KEYS.values())}, name='kochidesk-keyboard', vendor=0x1d6b, product=0x0105, version=1)
+acc = {'v': 0, 'h': 0}
+
+def key(name, down):
+    if name not in KEYS: return
+    if down: held[name] = time.monotonic()
+    elif name not in held: return
+    else: held.pop(name, None)
+    kb.write(e.EV_KEY, KEYS[name], 1 if down else 0); kb.syn()
+
+def wheel(axis, n):
+    hi, lo = (e.REL_WHEEL_HI_RES, e.REL_WHEEL) if axis == 'v' else (e.REL_HWHEEL_HI_RES, e.REL_HWHEEL)
+    units = n * STEP
+    ui.write(e.EV_REL, hi, units)
+    acc[axis] += units
+    notches = int(acc[axis] / 120)
+    if notches:
+        acc[axis] -= notches * 120
+        ui.write(e.EV_REL, lo, notches)
+    ui.syn()
+
+def handle(line):
+    p = line.split()
+    if not p: return
+    op = p[0]
+    a = [int(x) for x in p[1:3]] if op not in ('kd', 'ku') else []
+    if op == 'm' and len(a) == 2:
+        if a[0]: ui.write(e.EV_REL, e.REL_X, a[0])
+        if a[1]: ui.write(e.EV_REL, e.REL_Y, a[1])
+        ui.syn()
+    elif op == 'c' and a and a[0] in BTN:
+        for _ in range(max(1, min(a[1] if len(a) > 1 else 1, 10))):
+            ui.write(e.EV_KEY, BTN[a[0]], 1); ui.syn(); ui.write(e.EV_KEY, BTN[a[0]], 0); ui.syn()
+    elif op in ('d', 'u') and a and a[0] in BTN:
+        ui.write(e.EV_KEY, BTN[a[0]], 1 if op == 'd' else 0); ui.syn()
+    elif op in ('kd', 'ku') and len(p) > 1:
+        key(p[1], op == 'kd')
+    elif op in ('w', 'h') and a:
+        wheel('v' if op == 'w' else 'h', max(-2000, min(a[0], 2000)))
+
+def main():
+    try: os.unlink(FIFO)
+    except FileNotFoundError: pass
+    os.mkfifo(FIFO, 0o600)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        # read-write: the FIFO always has a writer (us), so reads block instead of hitting end-of-file between clients
+        fd = os.open(FIFO, os.O_RDWR)
+        buf = b''
+        while True:
+            if select.select([fd], [], [], 0.5)[0]:
+                buf += os.read(fd, 4096)
+                *lines, buf = buf.split(b'\n')
+                for line in lines:
+                    try: handle(line.decode(errors='replace'))
+                    except (ValueError, OSError) as ex: print('kochidesk-input:', ex, repr(line), file=sys.stderr)
+            now = time.monotonic()
+            for name in [k for k, t in held.items() if now - t > HOLD_MAX]: key(name, False)
+    finally:
+        try: os.unlink(FIFO)
+        except FileNotFoundError: pass
+        for name in list(held): key(name, False)
+        ui.close(); kb.close()
+
+if __name__ == '__main__':
+    main()
