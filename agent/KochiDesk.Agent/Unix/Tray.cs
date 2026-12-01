@@ -38,8 +38,8 @@ public static class MenuBarHost
         try
         {
             MacMenuBar.Run(MacMenuBar.Entries(app.Services.GetRequiredService<AdbReverse>(), app.Services.GetRequiredService<UpdateService>(),
-                app.Lifetime, endpoint.SettingsUrl, configDir), () => host.IsCompleted, app.Lifetime.ApplicationStopping, app.Lifetime.StopApplication,
-                () => MacMenuBar.OpenUrl(endpoint.SettingsUrl), app.Logger);
+                app.Lifetime, endpoint.SettingsOpenUrl, configDir), () => host.IsCompleted, app.Lifetime.ApplicationStopping, app.Lifetime.StopApplication,
+                () => MacMenuBar.OpenUrl(endpoint.SettingsOpenUrl), app.Logger);
         }
         catch (Exception ex) { app.Logger.LogWarning(ex, "menu bar icon failed"); }
         host.GetAwaiter().GetResult();

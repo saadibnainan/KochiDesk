@@ -14,9 +14,9 @@ namespace KochiDesk.Agent;
 /// </list>
 /// </summary>
 /// <param name="lanPort">The Wi-Fi listener's port, or null when the agent did not open one.</param>
-/// <param name="spotifyCallback">True for the browser's return from the Spotify sign-in, which a foreign site starts.</param>
+/// <param name="localKey">The key every local request needs (see <see cref="LocalKey"/>); null turns the check off (tests).</param>
 internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink usb, int? lanPort, ConfigStore config,
-    Func<HttpContext, bool> spotifyCallback, ILogger log)
+    LocalKey? localKey, ILogger log)
 {
     /// <summary>
     /// True when the request came from the iOS companion app, either by the explicit <c>X-KochiDesk-Platform: ios</c>
@@ -100,10 +100,35 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
             var host = ctx.Request.Host.Host;
             if ((host != "127.0.0.1" && host != "localhost") || (origin != "" && !sameOrigins.Contains(origin))
                 || IsBridgePath(ctx.Request.Path)
-                || (!spotifyCallback(ctx) && BrowserGuard.IsForeign(ctx.Request.Headers["Sec-Fetch-Site"], ctx.Request.Headers["Sec-Fetch-Mode"], ctx.Request.Method, ctx.Request.Path)))
+                || (BrowserGuard.IsForeign(ctx.Request.Headers["Sec-Fetch-Site"], ctx.Request.Headers["Sec-Fetch-Mode"], ctx.Request.Method, ctx.Request.Path)))
             {
                 ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
+            }
+            if (localKey is not null && !LocalKey.IsOpenPath(ctx.Request.Path))
+            {
+                // the browser hands the key over once (kochidesk settings, the tray) and keeps it as a cookie no script sees
+                if (HttpMethods.IsGet(ctx.Request.Method) && ctx.Request.Path == "/" && localKey.Matches(ctx.Request.Query["key"]))
+                {
+                    ctx.Response.Cookies.Append(LocalKey.Cookie, localKey.Value, new CookieOptions
+                    { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = TimeSpan.FromDays(400) });
+                    ctx.Response.Redirect("/");
+                    return;
+                }
+                if (!localKey.Matches(ctx.Request.Headers[LocalKey.Header]) && !localKey.Matches(ctx.Request.Cookies[LocalKey.Cookie]))
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    ctx.Response.Headers.CacheControl = "no-store";
+                    if (HttpMethods.IsGet(ctx.Request.Method) && ctx.Request.Path == "/")
+                    {
+                        ctx.Response.ContentType = "text/html; charset=utf-8";
+                        await ctx.Response.WriteAsync("<!doctype html><meta charset=utf-8><title>KochiDesk</title>"
+                            + "<body style='font:16px system-ui;background:#000;color:#eee;padding:40px'><h1>KochiDesk</h1>"
+                            + "<p>Open the settings with <code>kochidesk settings</code> (or the tray icon): this page needs the key "
+                            + "that only your account can read.</p>");
+                    }
+                    return;
+                }
             }
         }
         // any request from the app shows the phone is there, not only a state poll: an app on the live stream polls

@@ -10,6 +10,7 @@ namespace KochiDesk.Agent;
 public sealed class Tray : IHostedService
 {
     private readonly string SettingsUrl;
+    private readonly string SettingsOpenUrl;
 
     private readonly IHostApplicationLifetime _life;
     private readonly AdbReverse _adb;
@@ -23,6 +24,7 @@ public sealed class Tray : IHostedService
     public Tray(IHostApplicationLifetime life, AdbReverse adb, AgentEndpoint endpoint, ConfigStore config)
     {
         SettingsUrl = endpoint.SettingsUrl;
+        SettingsOpenUrl = endpoint.SettingsOpenUrl;
         _life = life;
         _adb = adb;
         _config = config;
@@ -73,7 +75,7 @@ public sealed class Tray : IHostedService
         menu.Items.Add(new ToolStripMenuItem($"KochiDesk {AppPaths.Version}") { Enabled = false });
         menu.Items.Add(status);
         menu.Items.Add(new ToolStripSeparator());
-        var settings = new ToolStripMenuItem("", null, (_, _) => OpenUrl(SettingsUrl)) { Font = new Font(menu.Font, FontStyle.Bold) };
+        var settings = new ToolStripMenuItem("", null, (_, _) => OpenUrl(SettingsOpenUrl)) { Font = new Font(menu.Font, FontStyle.Bold) };
         menu.Items.Add(settings);
         // cancelled while Windows is ending the session (no adb is started then, for at most a minute): nothing to show
         var openPanel = menu.Items.Add("", null, async (_, _) => { try { await _adb.OpenPanelAsync(); } catch (OperationCanceledException) { } });
@@ -108,7 +110,7 @@ public sealed class Tray : IHostedService
             ContextMenuStrip = menu,
             Visible = true,
         };
-        _icon.DoubleClick += (_, _) => OpenUrl(SettingsUrl);
+        _icon.DoubleClick += (_, _) => OpenUrl(SettingsOpenUrl);
         _adb.StateChanged += () =>
         {
             try { host.BeginInvoke(() => _icon.Text = Tooltip(UiCulture())); } catch { }

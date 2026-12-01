@@ -30,7 +30,10 @@ try { firstInstance = single.WaitOne(waitMs); }
 catch (AbandonedMutexException) { firstInstance = true; }
 if (!firstInstance)
 {
-    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"http://127.0.0.1:{Port}/") { UseShellExecute = true }); } catch { }
+    // the running instance's key is in the file beside the config; with it the browser is let in once (see LocalKey)
+    var openUrl = $"http://127.0.0.1:{Port}/";
+    try { var k = File.ReadAllText(LocalKey.PathFor(AppPaths.ConfigPath)).Trim(); if (k.Length >= 32) openUrl += "?key=" + k; } catch { }
+    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(openUrl) { UseShellExecute = true }); } catch { }
     return;
 }
 
@@ -41,6 +44,7 @@ var configPath = Path.GetFullPath(args.SkipWhile(a => a != "--config").Skip(1).F
 var configDir = Path.GetDirectoryName(configPath) ?? AppPaths.ConfigDir;
 AppPaths.RestrictConfig(configPath);
 var configStore = new ConfigStore(configPath);
+var localKey = LocalKey.Current = LocalKey.LoadOrCreate(LocalKey.PathFor(configPath));
 configStore.PersistGenerated(); // keep the Wi-Fi token stable across restarts
 var lanCfg = configStore.Get().Lan;
 // a port Windows reserves or another program holds would stop the whole agent when it starts listening: Wi-Fi stays off
@@ -213,8 +217,7 @@ app.MapGet("/api/latency", () => Results.Json(timings.Summary()));
 
 // Security: who may reach what, by the port a request came in on (local, the phone's USB tunnel, the optional Wi-Fi
 // port). See RequestGate.
-var gate = new RequestGate(Port, SameOrigins, usb, activeLanPort, configStore,
-    _ => false,
+var gate = new RequestGate(Port, SameOrigins, usb, activeLanPort, configStore, localKey,
     app.Logger);
 app.UseWebSockets();
 app.UseRouting();
