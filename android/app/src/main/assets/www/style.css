@@ -1897,8 +1897,9 @@ html[data-font="nothing"] .sbx[data-face="tall"] .sbx-d { transform: none; }
 html[data-font="nothing"] .sbx[data-face="tall"] .sbx-clock { font-size: min(64cqh, 22cqw); }
 /* StandBy: #INAN tag top-left (aligned with the Focus pill's left edge), replaces the motive line */
 .sbx .sbx-row > .sbx-motive { visibility: hidden; }
-.sbx-tag { position: absolute; top: 6cqh; left: var(--sb-edge); z-index: 3; pointer-events: none;
-  font-family: var(--pf-tag) !important; font-weight: 600; font-size: max(6cqh, 20px); line-height: 1; letter-spacing: 0 !important; color: rgba(255, 255, 255, .9);
+.sbx-tag { position: absolute; top: 9cqh; left: var(--sb-edge); z-index: 3; pointer-events: none; transform: translateY(-50%);
+  /* styled like the date (same size, weight and grey), on the same line as the corner date */
+  font-family: var(--pf-tag) !important; font-weight: 600; font-size: max(3.4cqh, 13px); line-height: 1.2; letter-spacing: .01em !important; color: rgba(235, 235, 245, .7);
   transition: left .9s var(--sb-ease), opacity .3s ease; }
 .sbx.with-media .sbx-tag { left: calc(var(--sb-edge) * .7); }
 .sbx.sbx-editing .sbx-tag { opacity: 0; }

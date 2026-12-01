@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **StandBy:** the weather pill shows the feels-like temperature (thermometer icon, °C/°F) instead of today's high
-  and low, also beside the media panel. The name tag follows the chosen font (no longer always dot-matrix).
+  and low, also beside the media panel. The name tag is styled like the date (same font, size and grey) on the same line.
 
 ## 1.1.0 — 2026-12-01
 
