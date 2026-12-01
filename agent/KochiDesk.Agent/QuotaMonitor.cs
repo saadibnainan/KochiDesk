@@ -295,7 +295,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         var wakes = Wake.Count;
         while (!ct.IsCancellationRequested)
         {
-            if (!IsCodexLiveEnabled())
+            if (!IsCodexLiveEnabled() || !Online())
             {
                 _codexLive = null;
                 _codexLiveError = null;
@@ -332,7 +332,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         var wakes = Wake.Count;
         while (!ct.IsCancellationRequested)
         {
-            if (!IsOverviewEnabled())
+            if (!IsOverviewEnabled() || !Online())
             {
                 _overview = null;
                 next = 0;
@@ -407,6 +407,9 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     internal void SaveClaudeCache(QuotaProvider reading) =>
         WriteShared(ClaudeCachePath, JsonSerializer.Serialize(reading, ConfigStore.WriteOpts));
 
+    /// <summary>AI usage reaches the internet, so it only runs after Settings › Internet turns it on (tests have no config).</summary>
+    internal bool Online() => config is null || config.Get().Internet.AiUsage;
+
     private async Task RunUsageLoopAsync(CancellationToken ct)
     {
         LoadClaudeCache(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -421,7 +424,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 wakes = Wake.Count;
                 _nextCodexBar = 0;
             }
-            if (Environment.TickCount64 >= _nextCodexBar)
+            if (Online() && Environment.TickCount64 >= _nextCodexBar)
             {
                 var path = ToolProcess.Find("codexbar");
                 try
@@ -447,12 +450,13 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             }
             CodexTick();
 
-            if (Environment.TickCount64 >= _nextAntigravity)
+            if (Online() && Environment.TickCount64 >= _nextAntigravity)
             {
                 var ok = await RefreshAntigravity(ct);
                 _nextAntigravity = Environment.TickCount64 + (ok ? 60_000 : 30_000);
             }
 
+            if (Online())
             try
             {
                 await ClaudeTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct);
@@ -460,6 +464,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("claude quota: {Msg}", ex.Message); } // never end the loop for Codex, Antigravity and Grok
+            if (Online())
             try { await GrokTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("grok quota: {Msg}", ex.Message); }

@@ -176,7 +176,7 @@ public sealed class RadioCardViewsTests
         {
             var cfgPath = Path.Combine(dir, "config.json");
             File.WriteAllText(cfgPath, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-1", "label": "Jazz FM", "kind": "radio", "target": "https://example.com/jazz.mp3", "value": 80 },

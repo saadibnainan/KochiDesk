@@ -91,6 +91,8 @@ W.air = {
 
     function loader(lat, lon, location) {
       return every(30 * 60_000, async () => {
+        // air quality comes from the internet (Open-Meteo): only with Settings › Internet › Weather on
+        if (cfg.internet?.weather !== true) { clearIndex(t('w.weatherUnavailable')); return; }
         try {
           const d = await cached(`air:${location}`, `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}` +
             '&current=european_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&timezone=auto', 30 * 60_000);

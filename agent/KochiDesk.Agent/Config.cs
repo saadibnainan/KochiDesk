@@ -19,6 +19,8 @@ public sealed class AgentConfig
         && !IgnoredDeviceSerials.Contains(serial, StringComparer.Ordinal);
     public string? AdbPath { get; set; }
     public int LibreHardwareMonitorPort { get; set; } = DefaultLibreHardwareMonitorPort;
+    /// <summary>Features that reach the internet. KochiDesk works offline: each one is off until it is turned on here.</summary>
+    public InternetConfig Internet { get; set; } = new();
     public WeatherConfig Weather { get; set; } = new();
     public PingConfig Ping { get; set; } = new();
     public NightConfig Night { get; set; } = new();
@@ -82,6 +84,7 @@ public sealed class AgentConfig
         long? wallpaperRev = null, bool standbyForPhone = false, bool? bridgeExists = null) => new
     {
         weather = Weather,
+        internet = Internet,
         codexBar = CodexBar,
         night = Night,
         display = Display.ForPhone(standbyForPhone && DeviceSerial is { Length: > 0 } serial && UsesUsbDevice(serial)),
@@ -153,6 +156,20 @@ public sealed class AgentConfig
     }
 }
 
+/// <summary>
+/// The only features that talk to servers outside this computer and the phone. All are off by default, so a fresh
+/// install sends nothing beyond the USB cable or the local Wi-Fi.
+/// </summary>
+public sealed class InternetConfig
+{
+    /// <summary>Weather and air quality from Open-Meteo (api.open-meteo.com), fetched by the phone.</summary>
+    public bool Weather { get; set; }
+    /// <summary>AI plan usage: Claude (api.anthropic.com), Codex, Grok, Cursor and Antigravity limits.</summary>
+    public bool AiUsage { get; set; }
+    /// <summary>Internet radio: the stations' streams, the radio-browser.info directory and station logos.</summary>
+    public bool Radio { get; set; }
+}
+
 public sealed class WeatherConfig
 {
     public string City { get; set; } = "Tallinn";
@@ -175,7 +192,7 @@ public sealed class WeatherConfig
 public sealed class PingConfig
 {
     /// <summary>Host or IP address pinged every 5 s for the ping metric and the "ping high" rule; empty = off.</summary>
-    public string? Host { get; set; } = PingMonitor.DefaultHost;
+    public string? Host { get; set; }
     /// <summary>
     /// Network adapters (their names, as Windows or the OS shows them) whose traffic the network meters add up. Empty =
     /// automatic: the connected Ethernet and Wi-Fi adapters, without virtual ones. With a VPN that tunnels the same
@@ -291,7 +308,7 @@ public sealed class DisplayConfig
     public bool HomeScreen { get; set; }
 
     /// <summary>Over USB, turn off Android's screen saver (it starts on the dock / charger) and keep the phone awake while it is plugged in.</summary>
-    public bool KeepAwake { get; set; } = true;
+    public bool KeepAwake { get; set; }
     /// <summary>Over USB, wake the phone and open KochiDesk when it is plugged in (or adb reconnects). Off: the panel opens only
     /// when you start it on the phone, from the tray or the settings page.</summary>
     public bool OpenOnConnect { get; set; } = true;
@@ -329,8 +346,9 @@ public sealed class LanConfig
 public sealed class UpdateConfig
 {
     /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place).</summary>
-    public bool Auto { get; set; } = true;
-    public string Repo { get; set; } = "ersinkoc/phonebox";
+    /// <summary>KochiDesk is updated from local builds only; nothing is downloaded.</summary>
+    public bool Auto { get; set; }
+    public string Repo { get; set; } = "";
 }
 
 public sealed class ClaudeConfig
@@ -944,12 +962,14 @@ public sealed partial class ConfigStore(string path)
             .DistinctBy(x => x.key).Select(x => x.d).DistinctBy(d => d.Label, StringComparer.OrdinalIgnoreCase).Take(10).ToArray();
         c.Cursor ??= new();
         c.Pi ??= new();
+        c.Internet ??= new();
+        c.Updates ??= new();
+        c.Updates.Repo = ""; // no update server: KochiDesk is built and installed locally
         c.Antigravity ??= new();
         c.OpenCode ??= new();
         c.Bridge ??= new(); // a hand-edited "bridge": null must not break /api/config or the clipboard poll
         c.OpenCode.TimeoutSec = Math.Clamp(c.OpenCode.TimeoutSec, 10, 3600);
         c.OpenCode.AlwaysCountdownSec = Math.Clamp(c.OpenCode.AlwaysCountdownSec, 0, 60);
-        if (string.IsNullOrWhiteSpace(c.Updates.Repo)) c.Updates.Repo = "ersinkoc/phonebox";
         c.Lan.Port = Math.Clamp(c.Lan.Port, 1024, 65535);
         if (string.IsNullOrWhiteSpace(c.Lan.Token)) c.Lan.Token = NewToken();
         if (string.IsNullOrWhiteSpace(c.Lan.WebhookToken)) c.Lan.WebhookToken = NewToken();

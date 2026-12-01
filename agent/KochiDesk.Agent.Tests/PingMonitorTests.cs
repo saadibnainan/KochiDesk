@@ -12,8 +12,8 @@ public sealed class PingMonitorTests
     }
 
     [Fact]
-    public void ExistingConfigsKeepPingingTheDefaultHost() => WithConfig("{}", store =>
-        Assert.Equal(PingMonitor.DefaultHost, store.Get().Ping.Host));
+    public void AFreshConfigDoesNotPing() => WithConfig("{}", store =>
+        Assert.True(string.IsNullOrEmpty(store.Get().Ping.Host))); // KochiDesk is offline by default
 
     [Theory]
     [InlineData("""{"ping":{"host":""}}""", "")]
