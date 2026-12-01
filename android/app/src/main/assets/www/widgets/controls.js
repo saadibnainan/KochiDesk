@@ -719,93 +719,10 @@ function integrationWidget(type, title, endpoint, create) {
   } };
 }
 const timeText = ms => { const s = Math.floor((ms || 0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-integrationWidget('obs-mixer', 'OBS mixer', 'obs', (root, data, send) => {
-  if (!data.inputs?.length) { empty(root, 'No OBS inputs found'); return; }
-  for (const input of data.inputs) {
-    const s = slider(tpv('{name} volume', { name: input.name }), value => send('volume', {id:input.id,value}));
-    s.set(input.volume || 0); s.input.disabled = input.volume == null;
-    const mute = button(input.muted ? tp('Unmute') : tp('Mute'), ()=>send('mute',{id:input.id,enabled:!input.muted}), 'Mute ' + input.name);
-    mute.disabled = input.muted == null;
-    root.append(h('div','deck-channel',h('div','deck-channel-name',input.name),s.input,h('div','deck-channel-foot',s.number,mute)));
-  }
-});
-integrationWidget('obs-scenes', 'OBS scenes', 'obs', (root, data, send) => {
-  for (const name of data.scenes || []) { const b=button(name,()=>send('scene',{id:name}));b.classList.toggle('selected',name===data.scene);root.append(b); }
-});
-integrationWidget('obs-sources', 'OBS sources', 'obs', (root, data, send) => {
-  if (!data.sources?.length) empty(root,'No sources in the current scene');
-  for(const source of data.sources || []) { const b=button((source.enabled?'● ':'○ ')+source.name,()=>send('source',{id:source.id,enabled:!source.enabled}));b.setAttribute('aria-pressed',String(source.enabled));root.append(b); }
-});
-integrationWidget('obs-recording', 'OBS recording and stream', 'obs', (root,data,send)=>{
-  root.append(h('div','deck-track',tp('Recording ')+timeText(data.recordMs)),h('div','deck-caption',tp('Stream ')+timeText(data.streamMs)),
-    button(data.recording?tp('Stop recording'):tp('Start recording'),()=>send('record')),
-    button(data.streaming?tp('Stop stream'):tp('Start stream'),()=>send('stream')));
-  const pause=button(data.recordPaused?tp('Resume recording'):tp('Pause recording'),()=>send('pause'));pause.disabled=!data.recording;root.append(pause);
-});
-integrationWidget('obs-replay', 'OBS replay buffer', 'obs', (root,data,send)=>{
-  const toggle=button(data.replayActive?tp('Stop replay buffer'):tp('Start replay buffer'),()=>send('replay'));toggle.disabled=!data.replayAvailable;
-  const save=button(tp('Save replay'),()=>send('save-replay'));save.disabled=!data.replayActive;root.append(toggle,save);
-});
-integrationWidget('obs-transition', 'OBS transition', 'obs', (root,data,send)=>{
-  for(const t of data.transitions || []) {const b=button(t.transitionName,()=>send('transition',{id:t.transitionName}));b.classList.toggle('selected',data.transition===t.transitionName);root.append(b);}
-  const s=slider(tp('Transition duration'),value=>send('duration',{value}),10000);s.input.min=50;s.input.step=50;s.set(data.duration || 300);s.input.disabled=data.duration==null;root.append(s.input,s.number);
-});
-integrationWidget('obs-camera', 'OBS virtual camera', 'obs', (root,data,send)=>{
-  const b=button(data.cameraActive?tp('Stop virtual camera'):tp('Start virtual camera'),()=>send('camera'));b.disabled=!data.cameraAvailable;root.append(b);
-});
 // Spotify's image server only (the agent passes nothing else); the phone loads covers itself while the option is on.
 const SPOTIFY_COVER = /^https:\/\/i\.scdn\.co\/image\/[A-Za-z0-9]+$/;
-integrationWidget('media-queue', 'Spotify queue', 'spotify/state', (root,data,send,o)=>{
-  const cover = (url) => {
-    if (o.covers === false) return null; // no cover column at all: more room for the titles
-    const c = h('span','sq-cover');
-    if (SPOTIFY_COVER.test(url || '')) {
-      const img = h('img'); img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-      img.onerror = () => img.remove(); img.src = url; c.append(img);
-    }
-    return c;
-  };
-  const text = (name, artist) => h('div','sq-txt', h('div','sq-name',name || ''), artist ? h('div','sq-artist',artist) : null);
-  const cur = data.current;
-  root.classList.add('sq');
-  root.append(h('div','sq-now' + (data.playing ? ' playing' : ''), cover(cur?.image),
-    h('div','sq-txt', h('div','sq-label', t(cur ? 'w.nowPlaying' : 'w.nothingPlaying')),
-      cur ? h('div','sq-name',cur.name || '') : null, cur?.artist ? h('div','sq-artist',cur.artist) : null)));
-  if (!data.queue?.length) { root.append(h('div','deck-empty',t('w.queueEmpty'))); return; }
-  root.append(h('div','sq-head',t('w.upNext')));
-  for (const item of data.queue) {
-    const b = h('button','sq-item', cover(item.image), text(item.name, item.artist));
-    b.type = 'button';
-    b.setAttribute('aria-label', item.name + (item.artist ? ' · ' + item.artist : ''));
-    b.onclick = () => { haptic(); send('play-queued',{id:item.id}).catch(fail); };
-    root.append(b);
-  }
-});
 // Agent error text for the Plex widgets: the two page-gate messages are translated; any other text is shown as the agent sent it.
 const plexText = text => text === 'Add a Plex widget to an enabled page' ? tp('Add a Plex widget to an enabled page') : text === 'Add a Plex playlists widget to an enabled page' ? tp('Add a Plex playlists widget to an enabled page') : text;
-// Plex music (Caldera Amp): the same queue as above without covers. The agent passes on only an id, a name and an artist.
-integrationWidget('plex-queue', 'Plex queue', 'plex/state', (root,data,send)=>{
-  const text = (name, artist) => h('div','sq-txt', h('div','sq-name',name || ''), artist ? h('div','sq-artist',artist) : null);
-  const cur = data.current;
-  root.classList.add('sq');
-  root.append(h('div','sq-now' + (data.playing ? ' playing' : ''),
-    h('div','sq-txt', h('div','sq-label', t(cur ? 'w.nowPlaying' : 'w.nothingPlaying')),
-      cur ? h('div','sq-name',cur.name || '') : null, cur?.artist ? h('div','sq-artist',cur.artist) : null)));
-  // a connected answer can still carry a reason for an empty queue (the player is playing from another server)
-  if (!data.queue?.length) { root.append(h('div','deck-empty',(data.error ? plexText(data.error) : '') || t('w.queueEmpty'))); return; }
-  root.append(h('div','sq-head',t('w.upNext')));
-  for (const item of data.queue) {
-    const b = h('button','sq-item', text(item.name, item.artist));
-    b.type = 'button';
-    b.setAttribute('aria-label', item.name + (item.artist ? ' · ' + item.artist : ''));
-    b.onclick = () => { haptic(); send('play-queued',{id:item.id}).catch(fail); };
-    root.append(b);
-  }
-});
-integrationWidget('media-favorites', 'Spotify favorites', 'spotify/state', (root,data,send)=>{
-  root.append(h('div','deck-track',data.current?.name || t('w.nothingPlaying')),h('div','deck-caption',data.current?.artist || ''));
-  const b=button(tp('Save to library'),()=>send('favorite'));b.disabled=!data.current?.id;root.append(b);
-});
 W['meeting-timer'] = {needs:['tick'],create(box,{o}){
   const key='meeting-timer:'+ (o.timerId || 'default');
   const clock=h('div','deck-track');box.classList.add('control-deck');box.append(h('div','w-title',o.title || en('Meeting timer')),clock);
