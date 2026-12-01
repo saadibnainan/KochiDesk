@@ -1644,8 +1644,9 @@ body[data-theme]::before { display: none; }  /* no ambient gradient: flat black 
 .sbx-wx[hidden] { display: none; }
 .sbx-wx-ic { display: inline-flex; color: #ffd60a; }
 .sbx-wx-ic .ico { width: 1.15em; height: 1.15em; }
-.sbx-wx-feels { color: rgba(235, 235, 245, .6); font-weight: 500; }
-.sbx-wx-feels:empty { display: none; }
+.sbx-wx-feels { display: inline-flex; align-items: center; gap: .2em; color: rgba(235, 235, 245, .6); font-weight: 500; }
+.sbx-wx-feels .ico { width: 1em; height: 1em; }
+.sbx-wx-feels[hidden] { display: none; }
 .sbx-ring { width: 1.25em; height: 1.25em; display: inline-block; }
 .sbx-ring svg { width: 100%; height: 100%; display: block; }
 .sbx-ring circle { fill: none; stroke-width: 4.5; }
@@ -1897,7 +1898,7 @@ html[data-font="nothing"] .sbx[data-face="tall"] .sbx-clock { font-size: min(64c
 /* StandBy: #INAN tag top-left (aligned with the Focus pill's left edge), replaces the motive line */
 .sbx .sbx-row > .sbx-motive { visibility: hidden; }
 .sbx-tag { position: absolute; top: 6cqh; left: var(--sb-edge); z-index: 3; pointer-events: none;
-  font-family: var(--pf-tag) !important; font-weight: 700; font-size: max(6cqh, 20px); line-height: 1; letter-spacing: .06em !important; color: rgba(255, 255, 255, .9);
+  font-family: var(--pf-tag) !important; font-weight: 600; font-size: max(6cqh, 20px); line-height: 1; letter-spacing: 0 !important; color: rgba(255, 255, 255, .9);
   transition: left .9s var(--sb-ease), opacity .3s ease; }
 .sbx.with-media .sbx-tag { left: calc(var(--sb-edge) * .7); }
 .sbx.sbx-editing .sbx-tag { opacity: 0; }
@@ -1948,4 +1949,3 @@ html:not([data-font="nothing"]) body :is(.clock, .t-val b, .g-val, .s-main b, .q
 .sbx-ed-name, .sbx-ed-hint { overflow: hidden; text-overflow: ellipsis; }
 .sbx-swatches, .sbx-ed-font, .sbx-ed-done { flex: none; }
 /* the StandBy name tag is always in the pixel (dot-matrix) font, whatever the font picker says */
-html body .sbx .sbx-tag { font-family: "Ndot", Inter, sans-serif !important; font-weight: 400; letter-spacing: .04em !important; }
