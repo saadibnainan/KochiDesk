@@ -100,7 +100,7 @@ test('the night screen keeps the chime silent', async ({ page }) => {
 
 // A permission prompt can chime too (#497): two beeps, so it sounds different from the finish tune, once per prompt,
 // at the finish sound's volume.
-const ask = (page) => page.evaluate(() => window.PhoneBoxDemo.ask());
+const ask = (page) => page.evaluate(() => window.KochiDeskDemo.ask());
 
 test('a permission prompt plays two beeps once when approvalSound is enabled', async ({ page }) => {
   await load(page, { approvalSound: true, finishSoundVolume: 50 });

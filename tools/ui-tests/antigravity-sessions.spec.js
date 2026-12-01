@@ -46,7 +46,7 @@ test('AI sessions widget renders Antigravity glyph, title and token note', async
     window.onAppPause(true); // stop the work poll, or the demo's sessions can replace the fixture
     D.work = {
       sessions: [{
-        id: 'antigravity:conv-1', tool: 'antigravity', name: 'phonebox-conv', project: 'phonebox',
+        id: 'antigravity:conv-1', tool: 'antigravity', name: 'kochidesk-conv', project: 'kochidesk',
         status: 'busy', waitingFor: null, since: Date.now() - 10_000, startedAt: Date.now() - 120_000,
         model: 'gemini-4-carbon-medium', totalTokens: 4200, inputTokens: 3000, outputTokens: 1200,
       }],
@@ -58,7 +58,7 @@ test('AI sessions widget renders Antigravity glyph, title and token note', async
   const row = page.locator('button.sess');
   await expect(row).toHaveCount(1);
   await expect(row.locator('.tl.antigravity')).toHaveText('✦');
-  await expect(row.locator('.nm')).toHaveText('phonebox');
+  await expect(row.locator('.nm')).toHaveText('kochidesk');
 
   await row.click();
   const dialog = page.getByRole('dialog');

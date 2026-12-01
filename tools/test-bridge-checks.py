@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
-APP = ROOT / "android/app/src/main/java/net/oxog/phonebox/deskpanel"
+APP = ROOT / "android/app/src/main/java/io/github/saadibnainan/kochidesk"
 # production files that must compile on a plain JVM (no Android types), then the stand-in link and the checks
 PRODUCTION = ["BridgeClip.kt", "AgentStream.kt", "NotificationFilter.kt", "DeliveryQueue.kt", "BridgeConfigCache.kt", "NotificationDelivery.kt", "PhoneMediaModel.kt"]
 CHECKS = ["AgentLink.kt", "BridgeChecks.kt", "NotificationFilterChecks.kt", "PhoneMediaChecks.kt"]
@@ -37,7 +37,7 @@ def main():
     if not annotations:
         raise SystemExit("Missing cached JetBrains annotations; run the Android Gradle build first")
     classpath = os.pathsep.join(map(str, [stdlib, annotations[-1]]))
-    output = Path(tempfile.mkdtemp(prefix="phonebox-bridge-check-"))
+    output = Path(tempfile.mkdtemp(prefix="kochidesk-bridge-check-"))
     compiler_cp = os.pathsep.join(map(str, [compiler, *dependencies, annotations[-1]]))
     sources = [APP / f for f in PRODUCTION] + [ROOT / "tools/kotlin-tests" / f for f in CHECKS]
     # a renamed or deleted file must fail the run, not drop its checks without a word
@@ -46,7 +46,7 @@ def main():
         raise SystemExit("ERROR: missing source files: " + ", ".join(missing))
     subprocess.run(["java", "-cp", compiler_cp, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect",
                     "-jvm-target", "17", "-classpath", classpath, "-d", str(output), *map(str, sources)], check=True, timeout=120)
-    for main_class in ("net.oxog.phonebox.deskpanel.BridgeChecksKt", "net.oxog.phonebox.deskpanel.NotificationFilterChecksKt", "net.oxog.phonebox.deskpanel.PhoneMediaChecksKt"):
+    for main_class in ("io.github.saadibnainan.kochidesk.BridgeChecksKt", "io.github.saadibnainan.kochidesk.NotificationFilterChecksKt", "io.github.saadibnainan.kochidesk.PhoneMediaChecksKt"):
         result = subprocess.run(["java", "-cp", str(output) + os.pathsep + classpath, main_class], timeout=120)
         if result.returncode != 0:
             raise SystemExit(result.returncode)

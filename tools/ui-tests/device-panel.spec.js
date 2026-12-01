@@ -19,14 +19,14 @@ async function load(page, url, config = {}) {
 test('a device name in the address is sent with every request', async ({ page }) => {
   await load(page, '/panel/?device=monitor');
   const h = await headers(page);
-  expect(h['X-PhoneBox-Device']).toBe('monitor');
-  expect(h['X-PhoneBox-Panel']).toBe('1');
+  expect(h['X-KochiDesk-Device']).toBe('monitor');
+  expect(h['X-KochiDesk-Panel']).toBe('1');
 });
 
 test('without a device, or with a name the agent would refuse, nothing is sent', async ({ page }) => {
   for (const url of ['/panel/', '/panel/?device=../etc', '/panel/?device=' + 'a'.repeat(33)]) {
     await load(page, url);
-    expect(await headers(page)).toEqual({ 'X-PhoneBox-Panel': '1' });
+    expect(await headers(page)).toEqual({ 'X-KochiDesk-Panel': '1' });
   }
 });
 

@@ -73,7 +73,7 @@ async function micsOn() {
   let r;
   try { r = await deckCommand('mics-on'); }
   catch (e) { if (!e.result?.mics) throw e; r = e.result; }
-  const text = r.mics === 'unmuted' ? tp('Microphones unmuted') : r.mics === 'none' ? tp('No microphone muted by PhoneBox to unmute')
+  const text = r.mics === 'unmuted' ? tp('Microphones unmuted') : r.mics === 'none' ? tp('No microphone muted by KochiDesk to unmute')
     : tp('A microphone could not be unmuted');
   toast(text, r.ok ? 'ok' : 'err', '', 4);
 }
@@ -804,7 +804,7 @@ W.trackpad = {
     function getWsUrl() {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       if (location.host && !location.host.includes('androidplatform.net')) return `${proto}//${location.host}/api/trackpad`;
-      return 'ws://127.0.0.1:8765/api/trackpad';
+      return 'ws://127.0.0.1:8775/api/trackpad';
     }
     function connectWs() {
       if (destroyed || (bridge && typeof bridge.trackpad === 'function')) return;

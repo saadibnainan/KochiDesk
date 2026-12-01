@@ -141,7 +141,7 @@ test('the agent checks the option of the widget named in the request, not of any
   });
   await page.reload();
   const launch = (widget) => page.evaluate(async (widget) => {
-    const res = await fetch('/agent/api/steam/launch?id=900020' + (widget ? '&widget=' + encodeURIComponent(widget) : ''), { method: 'POST', headers: { 'X-PhoneBox-Panel': '1' } });
+    const res = await fetch('/agent/api/steam/launch?id=900020' + (widget ? '&widget=' + encodeURIComponent(widget) : ''), { method: 'POST', headers: { 'X-KochiDesk-Panel': '1' } });
     return { status: res.status, code: (await res.json()).code };
   }, widget);
   expect(await launch('test/off')).toEqual({ status: 400, code: 'off' });

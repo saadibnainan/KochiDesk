@@ -222,7 +222,7 @@ test('a keyboard seek begun on the phone\'s song is dropped when the source chan
 
 const HTML_PAGES = [{ id: 'music', title: 'Music', icon: '', enabled: true, widgets: [
   { id: 'm', type: 'media', x: 0, y: 0, w: 6, h: 6 },
-  { id: 'h', type: 'html', x: 6, y: 0, w: 6, h: 6, options: { html: '<script>addEventListener("message",function(e){var d=e.data;if(d&&d.phonebox==="data"&&d.kind==="state")parent.postMessage({probe:JSON.stringify(d.value&&d.value.media)},"*")})</script>' } },
+  { id: 'h', type: 'html', x: 6, y: 0, w: 6, h: 6, options: { html: '<script>addEventListener("message",function(e){var d=e.data;if(d&&d.kochidesk==="data"&&d.kind==="state")parent.postMessage({probe:JSON.stringify(d.value&&d.value.media)},"*")})</script>' } },
 ] }];
 
 test('a Custom HTML widget never gets the phone\'s song: its frame sees the agent\'s media only', async ({ page }) => {

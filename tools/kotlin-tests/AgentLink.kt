@@ -1,4 +1,4 @@
-package net.oxog.phonebox.deskpanel
+package io.github.saadibnainan.kochidesk
 
 import java.io.InputStream
 import java.util.concurrent.CopyOnWriteArrayList

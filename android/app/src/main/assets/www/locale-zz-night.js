@@ -1,4 +1,4 @@
-// PhoneBox interface translations for the "night" rule action. See docs/DEVELOPMENT.md for the locale checks.
+// KochiDesk interface translations for the "night" rule action. See docs/DEVELOPMENT.md for the locale checks.
 // Merged deeply into the other packs: a plain top-level assign would replace whole language entries, and this file
 // loads last among the locale-*.js files (check-release.py parses the literal below).
 function pbNightMerge(prev, extra) {
@@ -14,7 +14,7 @@ function pbNightMerge(prev, extra) {
   }
   return next;
 }
-window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData || {}, {
+window.KochiDeskLocaleData = Object.assign(pbNightMerge(window.KochiDeskLocaleData || {}, {
   "en": {
     "strings": {
       "s.r.onlyWhileNight": "Only while it lasts (then the night screen turns off)"
