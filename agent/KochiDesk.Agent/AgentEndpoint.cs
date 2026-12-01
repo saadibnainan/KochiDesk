@@ -4,6 +4,8 @@ namespace KochiDesk.Agent;
 public sealed record AgentEndpoint(int Port = 8775)
 {
     public string SettingsUrl => $"http://127.0.0.1:{Port}/";
+    /// <summary>The address to open in a browser: it hands over the local key (see <see cref="LocalKey"/>). Never logged.</summary>
+    public string SettingsOpenUrl => LocalKey.Current is { } key ? key.SettingsLink(Port) : SettingsUrl;
     public string MutexName => Port == 8775 ? @"Local\KochiDesk.Agent" : $@"Local\KochiDesk.Agent.{Port}";
 
     public static AgentEndpoint FromArgs(string[] args)
