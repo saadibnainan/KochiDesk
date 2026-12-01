@@ -6,6 +6,13 @@ if os.name!='nt':exe.chmod(exe.stat().st_mode|0o111)
 base=f'http://127.0.0.1:{args.port}'
 with tempfile.TemporaryDirectory(prefix='kochidesk-smoke-') as work:
  config=pathlib.Path(work)/'config.json'
+ # loopback requests need the local key the agent writes next to its config (sent on every request to this agent)
+ class LocalKey(urllib.request.BaseHandler):
+  def http_request(self,req):
+   key=pathlib.Path(work)/'local-key'
+   if req.full_url.startswith(base) and key.exists() and not req.has_header('X-kochidesk-key'):req.add_unredirected_header('X-KochiDesk-Key',key.read_text().strip())
+   return req
+ urllib.request.install_opener(urllib.request.build_opener(LocalKey()))
  # one shortcut with no program icon of its own (builtin:), for the uploaded-picture checks below
  config.write_text(json.dumps({'deviceSerial':'__smoke_no_device__','updates':{'auto':False},'lan':{'enabled':False},'claude':{'phoneApprovals':False},'pages':[{'template':'home'}],'rules':[],'shortcuts':[{'id':'smoke-art','label':'Art','cmd':'builtin:lock'}]}))
  # A Windows helper may briefly inherit the agent's log handle. Keep capture outside the config directory

@@ -19,4 +19,4 @@ Tests:
 dotnet test agent/KochiDesk.Agent.Tests        # ~2600 agent tests
 (cd android && ./gradlew testDebugUnitTest)    # app unit tests
 ```
-`tools/demo-server.py` serves the panel in a desktop browser for layout work.
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for the release, smoke and Kotlin checks in `tools/`.
