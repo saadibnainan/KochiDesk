@@ -1,9 +1,12 @@
-// StandBy extra faces (local patch), each { el, set(text4, animate), color(c0, c1), destroy() }.
+// StandBy extra faces , each { el, set(text4, animate), color(c0, c1), destroy() }.
 // text4 is the clock as four characters ("1035", " 935" for 12 h without a leading zero, or a MM:SS countdown).
 //   flip  — split-flap cards: the top half folds down over the new digit (two-half flip, not a fade)
 //   vapor — glowing digits on a canvas; a changed digit dissolves into rising particles while the new one condenses
 //   disk  — flip-disk matrix (port of flip-disk-matrix.tsx: 5×7 glyphs, 31×11 disks, springy rotateX flip),
 //           disks flip with a small left-to-right ripple like a real electromechanical board
+//   dial  — two concentric number rings (hours inside, minutes outside) that turn until the time sits in the window at
+//           3 o'clock; one rotation per ring, composited by the GPU, and it only moves when a value changes
+//   blocks — chunky 3×5 pixel tiles per digit; changed tiles light up or go dark in a short diagonal wave
 import { h } from '../main.js';
 
 const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
@@ -231,4 +234,84 @@ function diskFace() {
   return { el, set, color() {}, destroy() {} };
 }
 
-export const EXTRA_FACES = { flip: flipFace, vapor: vaporFace, disk: diskFace };
+// ---------------------------------------------------------------- dial (concentric rings)
+function dialFace() {
+  const el = h('div', 'sbd');
+  const ringMin = h('div', 'sbd-ring sbd-min'), ringHr = h('div', 'sbd-ring sbd-hr');
+  const windowEl = h('div', 'sbd-window');
+  el.append(ringMin, ringHr, windowEl, h('div', 'sbd-hub'));
+  const rings = [
+    { el: ringHr, n: 0, angle: 0, value: -1, labels: [] },
+    { el: ringMin, n: 0, angle: 0, value: -1, labels: [] },
+  ];
+  // a ring of n labels; each label sits on the radius at its angle, so the current one reads level in the window
+  function build(r, n) {
+    if (r.n === n) return;
+    r.n = n; r.el.replaceChildren(); r.labels = [];
+    for (let i = 0; i < n; i++) {
+      const l = h('span', 'sbd-l', String(i).padStart(2, '0'));
+      l.style.setProperty('--a', `${(360 / n) * i}deg`);
+      r.el.append(l); r.labels.push(l);
+    }
+    r.value = -1;
+  }
+  // turn forward to the new value (never backwards through the whole ring at 59 → 00)
+  function turn(r, v, animate) {
+    if (v === r.value) return;
+    const step = 360 / r.n, target = -v * step;
+    const delta = (((r.angle - target) % 360) + 360) % 360;
+    r.angle = animate ? r.angle - delta : target;
+    r.el.classList.toggle('sbd-instant', !animate || reduce());
+    r.el.style.setProperty('--rot', `${r.angle}deg`);
+    if (r.value >= 0) r.labels[r.value]?.classList.remove('on');
+    r.labels[v]?.classList.add('on');
+    r.value = v;
+  }
+  function set(s, animate) {
+    const a = parseInt(s.slice(0, 2), 10) || 0, b = parseInt(s.slice(2, 4), 10) || 0;
+    // a running focus timer shows MM:SS (up to 99 minutes): its inner ring counts minutes, the clock's counts hours
+    build(rings[0], a > 23 || globalThis.__sbxFocusing ? 60 : 24);
+    build(rings[1], 60);
+    turn(rings[0], Math.min(a, rings[0].n - 1), animate);
+    turn(rings[1], Math.min(b, 59), animate);
+  }
+  return { el, set, color() {}, destroy() {} };
+}
+
+// ---------------------------------------------------------------- blocks (3×5 pixel tiles)
+const BLOCK_GLYPHS = {
+  0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'],
+  3: ['111', '001', '111', '001', '111'], 4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'],
+  6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '010', '010', '010'], 8: ['111', '101', '111', '101', '111'],
+  9: ['111', '101', '111', '001', '111'], ' ': ['000', '000', '000', '000', '000'],
+};
+function blocksFace() {
+  const el = h('div', 'sbb');
+  const digits = [];
+  for (let i = 0; i < 4; i++) {
+    const d = h('div', 'sbb-digit');
+    const tiles = [];
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) {
+      const t = h('i', 'sbb-t');
+      t.style.setProperty('--d', `${(x + y) * 45 + i * 70}ms`); // a diagonal wave, digit by digit
+      d.append(t); tiles.push(t);
+    }
+    digits.push({ el: d, tiles, ch: null });
+    el.append(d);
+    if (i === 1) el.append(h('div', 'sbb-colon', h('i', 'sbb-t on'), h('i', 'sbb-t on')));
+  }
+  function set(s, animate) {
+    el.classList.toggle('sbb-instant', !animate || reduce());
+    for (let i = 0; i < 4; i++) {
+      const g = digits[i], ch = BLOCK_GLYPHS[s[i]] ? s[i] : ' ';
+      if (g.ch === ch) continue;
+      g.ch = ch;
+      g.el.hidden = ch === ' ' && i === 0;
+      const rows = BLOCK_GLYPHS[ch];
+      g.tiles.forEach((t, k) => t.classList.toggle('on', rows[Math.floor(k / 3)][k % 3] === '1'));
+    }
+  }
+  return { el, set, color() {}, destroy() {} };
+}
+
+export const EXTRA_FACES = { flip: flipFace, vapor: vaporFace, disk: diskFace, dial: dialFace, blocks: blocksFace };

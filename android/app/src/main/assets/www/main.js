@@ -870,7 +870,7 @@ export function setKeyFace(b, s, cover = false) {
 function applyShortcutIcon(b, icon, id, cover, upload, rev) {
   // a picture that arrives after the key changed face (a cycle key) is not the face any more: it is dropped
   const current = () => (b.dataset.face || b.dataset.id) === id;
-  const url = `${API}/shortcuts/icon?id=${encodeURIComponent(id)}${rev != null ? `&rev=${encodeURIComponent(rev)}` : ''}`; // local patch: rev busts the cached picture when the icon changes
+  const url = `${API}/shortcuts/icon?id=${encodeURIComponent(id)}${rev != null ? `&rev=${encodeURIComponent(rev)}` : ''}`; // rev busts the cached picture when the icon changes
   const img = new Image();
   if (cover) {
     // the upload only: if it was removed since the config was read, the key falls back to the centred icon (the
@@ -2749,7 +2749,7 @@ function reconcileUnreachableNight(now = new Date()) {
   const dark = darkRoom && cfg.display?.nightWhenDark === true;
   // a running rule can hold the night screen up (its "night" action): the agent's active list carries ids only, so match them against cfg.rules
   const ruleNight = (D.state?.rules || []).some((id) => (cfg.rules || []).some((r) => r.id === id && r.then === 'night'));
-  setNight((isNight(now) || dark || unreachable || ruleNight) && Date.now() > wakeUntil && !isTouching() && !globalThis.__sbxFocusing); // local patch: a running StandBy focus session holds the night screen off
+  setNight((isNight(now) || dark || unreachable || ruleNight) && Date.now() > wakeUntil && !isTouching() && !globalThis.__sbxFocusing); // a running StandBy focus session holds the night screen off
 }
 /**
  * Before widgets are built: a timer that ran out while the panel was closed rings during the build, so the night
@@ -2905,7 +2905,7 @@ export function applyDisplay() {
   I18n?.applyDom();
   // theme and accent apply in the preview and the browser too
   document.body.dataset.theme = ['amoled', 'midnight', 'warm', 'graphite'].includes(d.theme) ? d.theme : 'default';
-  const accent = hexToRgb(globalThis.__sbxAccent || d.accent); // local patch: the StandBy colour is the app accent
+  const accent = hexToRgb(globalThis.__sbxAccent || d.accent); // the StandBy colour is the app accent
   const before = DEFAULT_AMBIENT;
   DEFAULT_AMBIENT = accent || '45, 212, 191';
   document.documentElement.style.setProperty('--accent', `rgb(${DEFAULT_AMBIENT})`);

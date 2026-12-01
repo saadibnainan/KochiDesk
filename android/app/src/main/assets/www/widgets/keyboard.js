@@ -1,4 +1,4 @@
-// Keyboard (local patch): a remote keyboard for the PC, riding on the Dictation widget (options.keyboard = true),
+// Keyboard : a remote keyboard for the PC, riding on the Dictation widget (options.keyboard = true),
 // because the agent keeps only widget types from its catalog and checks typing permission on a dictate widget.
 //   text box  → typed on the PC with the dictation endpoint ("Type", or "Type ↵" to press Enter after it)
 //   key grid  → the agent's builtin:keys shortcuts kb-* (Esc, Tab, ⌫, Del, arrows, Home/End, Space, ↵, Ctrl+C/V/X/Z/A/S, ⌘Q = Alt+Q)
