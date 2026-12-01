@@ -59,3 +59,4 @@ tools/ui-tests/test-results/
 !android/app/src/main/assets/www/fonts/*.txt
 private-fonts/
 dist/
+releases/

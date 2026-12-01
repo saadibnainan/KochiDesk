@@ -23,6 +23,7 @@ done
 need() { command -v "$1" >/dev/null || { echo "build.sh: $1 is needed ($2)" >&2; exit 1; }; }
 need dotnet ".NET 10 SDK with the ASP.NET Core targeting pack; Arch: pacman -S dotnet-sdk aspnet-targeting-pack"
 need keytool "JDK 17; Arch: pacman -S jdk17-openjdk"
+need python3 "Python 3"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 [ -d "$ANDROID_HOME" ] || { echo "build.sh: Android SDK not found at $ANDROID_HOME (set ANDROID_HOME)" >&2; exit 1; }
@@ -86,7 +87,19 @@ if [ "$release" = 1 ]; then
   cp -r "$dist"/agent-* "$apk" "$dist/SIGNING-CERT-SHA256.txt" "$bundle/"
   cp -r "$root/linux" "$root/docs" "$root/scripts" "$root/README.md" "$root/AGENTS.md" "$root/SECURITY.md" "$root/LICENSE" "$root/NOTICE" "$bundle/"
   (cd "$bundle" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-  (cd "$dist" && zip -qr "KochiDesk-$version.zip" "KochiDesk-$version")
+  # python's zipfile keeps the executable bits (zip is not always installed)
+  (cd "$dist" && python3 - "KochiDesk-$version" <<'PY'
+import os, sys, zipfile
+root = sys.argv[1]
+with zipfile.ZipFile(root + ".zip", "w", zipfile.ZIP_DEFLATED) as z:
+    for d, _, files in os.walk(root):
+        for f in sorted(files):
+            p = os.path.join(d, f)
+            info = zipfile.ZipInfo.from_file(p)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            with open(p, "rb") as fh: z.writestr(info, fh.read())
+PY
+  )
   (cd "$dist" && sha256sum "KochiDesk-$version.zip" > "KochiDesk-$version.zip.sha256")
 fi
 echo "done → $dist"
