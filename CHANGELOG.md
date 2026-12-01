@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Weather:** night icons for partly cloudy, drizzle, light rain and showers (moon instead of sun after dark), on
+  StandBy, the weather widgets and the hourly forecast.
 - **StandBy:** the weather pill shows the feels-like temperature (thermometer icon, °C/°F) instead of today's high
   and low, also beside the media panel. The name tag is styled like the date (same font, size and grey) on the same line.
 
