@@ -954,7 +954,7 @@ W.trackpad = {
       const sy = Math.round(accScrollY);
       accScrollX -= sx;
       accScrollY -= sy;
-      // local patch: on Linux the PC's pb-pointerd plays a wheel "notch" as 1/8 of one (high-resolution, smooth), so the
+      // on Linux the PC's pb-pointerd plays a wheel "notch" as 1/8 of one (high-resolution, smooth), so the
       // scroll goes over 8x finer and the page moves a few pixels at a time, like a Mac's trackpad, instead of in notches
       const fine = D.state?.os === 'linux' ? 8 : 1;
       if (sx !== 0 || sy !== 0) { send({ type: 'scroll', dx: sx * fine, dy: sy * fine, delta: sy * fine }); scrollFeel(sx, sy); }
@@ -1034,7 +1034,7 @@ W.trackpad = {
       let type = null;
       if (final && g.n >= 4 && together && way === 'out' && dist < 45 && ratio > 1.35) type = 'spread';
       else if (final && g.n >= 4 && together && way === 'in' && dist < 45 && ratio < 0.72) type = 'pinch';
-      // local patch: a quick flick that lifts early counts as a swipe from 32 px (60 while the fingers still move)
+      // a quick flick that lifts early counts as a swipe from 32 px (60 while the fingers still move)
       else if (dist > (final ? 32 : 60)) type = 'swipe' + Math.min(g.n, 4) + (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'));
       if (!type) return;
       gestureFired = true;
@@ -1043,7 +1043,7 @@ W.trackpad = {
       moved = true;
       send({ type });
       feel(type.startsWith('swipe') ? 'swipe' : type);
-      // local patch: on Linux a sideways swipe (3 or 4 fingers) steps through the desktops, like a Mac's (hidden shortcuts
+      // on Linux a sideways swipe (3 or 4 fingers) steps through the desktops, like a Mac's (hidden shortcuts
       // ws-next / ws-prev); fingers moving left go to the next desktop
       const ws = D.state?.os !== 'macos' && /^swipe[34](left|right)$/.exec(type);
       if (ws) { api('/run/' + (ws[1] === 'left' ? 'ws-next' : 'ws-prev'), 'POST').catch(() => {}); if (strength) buzz('0,20,45,20'); }

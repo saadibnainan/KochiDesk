@@ -1,4 +1,4 @@
-// StandBy (local patch): an iOS StandBy-style full-screen clock.
+// StandBy : an iOS StandBy-style full-screen clock.
 // Faces: "playful" (big rounded digits overlapping in two tones) and "tall" (condensed digits with a side column:
 // day + date, temperature, Claude session quota). Swipe up/down on the clock to change face (remembered per widget).
 // Focus: a pomodoro (25/5/15 × 4, trackMe's defaults and phase rules). Tap the Focus pill to start; while it runs the
@@ -11,8 +11,8 @@ import { D, LOCALE, chime, darkRoom, clockPeriod, gotoPageRef, h, haptic, hour12
 import { W } from '../registry.js';
 import { EXTRA_FACES } from './standby-faces.js';
 
-const FACES = ['playful', 'tall', 'flip', 'vapor', 'disk'];
-const FACE_NAME = { playful: 'Playful', tall: 'Tall', flip: 'Flip', vapor: 'Vapor', disk: 'Flip-disk' };
+const FACES = ['playful', 'tall', 'flip', 'vapor', 'disk', 'dial', 'blocks'];
+const FACE_NAME = { playful: 'Playful', tall: 'Tall', flip: 'Flip', vapor: 'Vapor', disk: 'Flip-disk', dial: 'Dial', blocks: 'Blocks' };
 // Colour choices per face (iOS system colours). playful: [main, overlap tone]; tall: [digits].
 const PALETTES = {
   playful: [
@@ -52,6 +52,26 @@ const PALETTES = {
     { id: 'amber', name: 'Amber', c: ['#ffb340', '#fff3dd'] },
     { id: 'pink', name: 'Pink', c: ['#ff6aa1', '#ffe6ef'] },
     { id: 'white', name: 'White', c: ['#d1d1d6', '#ffffff'] },
+  ],
+  // dial: [current numbers and window]
+  dial: [
+    { id: 'orange', name: 'Orange', c: ['#ff9f0a', '#ffd60a'] },
+    { id: 'blue', name: 'Blue', c: ['#64b5ff', '#9fd0ff'] },
+    { id: 'green', name: 'Green', c: ['#30d158', '#7fe39a'] },
+    { id: 'pink', name: 'Pink', c: ['#ff375f', '#ff8aa1'] },
+    { id: 'purple', name: 'Purple', c: ['#bf5af2', '#d996ff'] },
+    { id: 'white', name: 'White', c: ['#f2f2f7', '#aeaeb2'] },
+    { id: 'red', name: 'Red', c: ['#ff6961', '#ff9f99'] },
+  ],
+  // blocks: [lit tile, highlight]
+  blocks: [
+    { id: 'mint', name: 'Mint', c: ['#63e6be', '#c3fae8'] },
+    { id: 'amber', name: 'Amber', c: ['#ffb340', '#ffe0a3'] },
+    { id: 'blue', name: 'Blue', c: ['#4dabf7', '#a5d8ff'] },
+    { id: 'coral', name: 'Coral', c: ['#ff8a7a', '#ffd0c8'] },
+    { id: 'purple', name: 'Purple', c: ['#b197fc', '#e5dbff'] },
+    { id: 'white', name: 'White', c: ['#e9ecef', '#ffffff'] },
+    { id: 'red', name: 'Red', c: ['#ff6b6b', '#ffc9c9'] },
   ],
   // disk: [disc colour]; lime is the original flip-disk-matrix colour
   disk: [
@@ -274,7 +294,7 @@ W.standby = {
 
     // the row under the clock, spanning the clock's width: Focus | motive | AI usage
     const row = h('div', 'sbx-row', focusBtn, motiveEl, aiBtn);
-    const tag = h('div', 'sbx-tag'); tag.textContent = '@saad_inan';  // local patch: name tag, top-left corner, pixel font
+    const tag = h('div', 'sbx-tag'); tag.textContent = (o.tag || '').slice(0, 24); tag.hidden = !tag.textContent; // name tag (options.tag), top-left
     root.append(stage, row, mediaBox, editor, tag);
     box.append(root);
 
@@ -490,7 +510,7 @@ W.standby = {
       // a running session keeps the panel out of the night screen until it ends or is paused
       globalThis.__sbxFocusing = !!p && !pomo.pausedAt;
       setText(blocksN, `${log.today}/${goal}`);
-      // local patch: no motive line any more; the row keeps an empty spacer between Focus and AI
+      // no motive line any more; the row keeps an empty spacer between Focus and AI
       // the date only changes with the minute (the clock itself sets the pace of everything else)
       const minute = Math.floor(now.getTime() / MIN);
       if (minute !== lastMinute) {
