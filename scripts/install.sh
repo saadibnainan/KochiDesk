@@ -45,9 +45,8 @@ ask "Install KochiDesk for $(id -un)?" || exit 0
 systemctl --user stop kochidesk 2>/dev/null || true
 mkdir -p "$KD_HOME"/{app,bin,shims,docs} "$UNITS" "$HOME/.local/bin"
 rm -rf "$KD_HOME/app.new"; cp -r "$agent" "$KD_HOME/app.new"; rm -rf "$KD_HOME/app"; mv "$KD_HOME/app.new" "$KD_HOME/app"
-install -m 755 "$here"/linux/bin/* "$KD_HOME/bin/"
-install -m 755 "$here"/linux/shims/* "$KD_HOME/shims/"
-install -m 755 "$here"/linux/hyprland/* "$KD_HOME/bin/"
+find "$here/linux/bin" "$here/linux/hyprland" -maxdepth 1 -type f -exec install -m 755 -t "$KD_HOME/bin/" {} +
+find "$here/linux/shims" -maxdepth 1 -type f -exec install -m 755 -t "$KD_HOME/shims/" {} +
 cp -r "$here"/docs/. "$KD_HOME/docs/" 2>/dev/null || true
 cp "$here/README.md" "$KD_HOME/docs/README.md" 2>/dev/null || true
 ln -sf "$KD_HOME/bin/kochidesk" "$HOME/.local/bin/kochidesk"

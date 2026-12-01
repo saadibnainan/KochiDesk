@@ -60,3 +60,4 @@ tools/ui-tests/test-results/
 private-fonts/
 dist/
 releases/
+__pycache__/
