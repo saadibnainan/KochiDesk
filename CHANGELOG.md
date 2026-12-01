@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 — 2026-12-01
+
+- **Linux:** `kochidesk-adb-reconnect` restarts the adb server when a phone on USB exposes an ADB interface that adb does
+  not list (boot race: adb started before udev granted access to a slow-enumerating phone).
+- **Repository:** the `linux/bin` scripts are now tracked (an ignore rule for .NET `bin/` hid them); CI; contributing
+  guide; private security reporting.
+
 ## 1.0.0 — 2026-12-01
 
 First KochiDesk release, forked from PhoneBox v0.9.32 (plus local patches) by Ersin KOÇ. Upstream history up to the fork

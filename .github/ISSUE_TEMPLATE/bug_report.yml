@@ -1,0 +1,33 @@
+name: Bug report
+description: Something on the panel or the agent does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. Please do not paste your local key or the settings link that contains it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `kochidesk status` (agent and app versions)
+  - type: input
+    id: system
+    attributes:
+      label: Computer and phone
+      description: Distribution and desktop (e.g. Arch + Hyprland), phone model and Android version, USB or Wi-Fi
+  - type: textarea
+    id: doctor
+    attributes:
+      label: kochidesk doctor
+      description: Output of `kochidesk doctor`
+      render: text
