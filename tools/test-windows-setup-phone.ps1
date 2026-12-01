@@ -25,10 +25,10 @@ function Invoke-Native([string]$File, [string[]]$Arguments) {
 }
 
 $prev = $env:APPDATA
-$fixture = Join-Path ([IO.Path]::GetTempPath()) ('phonebox-setup-policy-' + [guid]::NewGuid().ToString('N'))
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('kochidesk-setup-policy-' + [guid]::NewGuid().ToString('N'))
 try {
     $env:APPDATA = $fixture
-    $configDir = New-Item -ItemType Directory -Path (Join-Path $fixture 'PhoneBox') -Force
+    $configDir = New-Item -ItemType Directory -Path (Join-Path $fixture 'KochiDesk') -Force
     $mode = 'current'
     $policy = Get-UsbInstallPolicy 'fake-agent' (Join-Path $fixture 'policy')
     $Serial = ''

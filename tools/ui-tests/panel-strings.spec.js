@@ -49,7 +49,7 @@ test('every language in PANEL translates each panel literal and keeps its placeh
   const used = panelLiterals();
   expect(used.length).toBeGreaterThan(150); // the parser still finds the call sites
   await page.goto('/panel/');
-  const tables = await page.evaluate(() => window.PhoneBoxI18n.PANEL);
+  const tables = await page.evaluate(() => window.KochiDeskI18n.PANEL);
   expect(Object.keys(tables).length).toBeGreaterThan(0);
   for (const [lang, table] of Object.entries(tables)) {
     expect(used.filter((s) => !(s in table)), `${lang}: missing`).toEqual([]);
@@ -62,7 +62,7 @@ test('every language in PANEL translates each panel literal and keeps its placeh
 test('tp() translates panel labels and preserves unknown text', async ({ page }) => {
   await page.goto('/panel/');
   const out = await page.evaluate(async () => {
-    const I = window.PhoneBoxI18n;
+    const I = window.KochiDeskI18n;
     const main = await import('/panel/main.js');
     I.setLang('de');
     const de = I.tp('Waiting for GitHub data…');

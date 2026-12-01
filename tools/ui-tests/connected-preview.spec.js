@@ -6,7 +6,7 @@ test('both previews follow the connected device, its rotation, and the fallback'
   await page.evaluate(async () => {
     setStage('live');
     const toggle = [...document.querySelectorAll('#appearanceSettings button')].find(el =>
-      el.textContent === window.PhoneBoxI18n.t('s.appearance.showPreview'));
+      el.textContent === window.KochiDeskI18n.t('s.appearance.showPreview'));
     toggle.click();
     window.previewFixture = [
       { id: 'tablet', model: 'Tablet', lastSeen: Date.now(), viewport: { width: 1138, height: 711 } },

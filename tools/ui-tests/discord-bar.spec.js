@@ -94,7 +94,7 @@ test('in the settings live preview it never hides', async ({ page }) => {
     f.src = '/panel/?preview';
     f.style.cssText = 'position:fixed;inset:0;width:780px;height:360px;border:0;z-index:99999;background:#000';
     f.onload = () => {
-      f.contentWindow.postMessage({ type: 'phonebox-preview', page: 0, config: { pages: [{ id: 'home', title: 'Home', enabled: true, widgets }] } }, location.origin);
+      f.contentWindow.postMessage({ type: 'kochidesk-preview', page: 0, config: { pages: [{ id: 'home', title: 'Home', enabled: true, widgets }] } }, location.origin);
       done();
     };
     document.body.appendChild(f);

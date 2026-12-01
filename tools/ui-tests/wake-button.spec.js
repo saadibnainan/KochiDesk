@@ -16,7 +16,7 @@ async function open(page, { can = true, unreachableNight = false, unreachableNig
     window.clearInterval = (id) => { window.__wakeTimers.delete(id); return clear(id); };
   });
   await page.addInitScript((can) => {
-    window.__phoneboxKey = 'k';
+    window.__kochideskKey = 'k';
     window.__wakes = [];
     window.Android = {
       pcs: () => JSON.stringify([{ id: 'pc1', name: 'Desk', active: true }]),

@@ -4,32 +4,32 @@ plugins {
 }
 
 // Release signing: values come from ~/.gradle/gradle.properties or environment variables
-// (PHONEBOX_STORE_FILE, PHONEBOX_STORE_PASSWORD, PHONEBOX_KEY_ALIAS, PHONEBOX_KEY_PASSWORD).
+// (KOCHIDESK_STORE_FILE, KOCHIDESK_STORE_PASSWORD, KOCHIDESK_KEY_ALIAS, KOCHIDESK_KEY_PASSWORD).
 // Without them, release builds fall back to the debug key so the project still builds anywhere.
 fun signingValue(name: String): String? =
     (project.findProperty(name) as String?) ?: System.getenv(name)
 
 android {
-    namespace = "net.oxog.phonebox.deskpanel"
+    namespace = "io.github.saadibnainan.kochidesk"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "net.oxog.phonebox.deskpanel"
+        applicationId = "io.github.saadibnainan.kochidesk"
         minSdk = 21 // Android 5.0; see CONTRIBUTING.md before changing it
         targetSdk = 35
-        versionCode = 53
-        versionName = "0.9.32"
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        val storeFile = signingValue("PHONEBOX_STORE_FILE")
+        val storeFile = signingValue("KOCHIDESK_STORE_FILE")
         if (storeFile != null && file(storeFile).exists()) {
             create("release") {
                 this.storeFile = file(storeFile)
-                storePassword = signingValue("PHONEBOX_STORE_PASSWORD")
-                keyAlias = signingValue("PHONEBOX_KEY_ALIAS")
-                keyPassword = signingValue("PHONEBOX_KEY_PASSWORD")
+                storePassword = signingValue("KOCHIDESK_STORE_PASSWORD")
+                keyAlias = signingValue("KOCHIDESK_KEY_ALIAS")
+                keyPassword = signingValue("KOCHIDESK_KEY_PASSWORD")
             }
         }
     }

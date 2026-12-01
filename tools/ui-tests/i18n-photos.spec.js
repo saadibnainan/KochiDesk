@@ -15,7 +15,7 @@ for (const lang of LANGUAGES) {
   test(`the Immich photo source strings are in ${lang}`, async ({ page }) => {
     await page.goto('/panel/');
     const found = await page.evaluate(({ lang, keys }) => {
-      const S = window.PhoneBoxI18n.STRINGS[lang];
+      const S = window.KochiDeskI18n.STRINGS[lang];
       return keys.map((k) => [k, S[k]]);
     }, { lang, keys: KEYS });
     expect(found.filter(([, v]) => typeof v !== 'string' || !v.trim()).map(([k]) => k)).toEqual([]);

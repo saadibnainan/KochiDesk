@@ -1,4 +1,4 @@
-package net.oxog.phonebox.deskpanel
+package io.github.saadibnainan.kochidesk
 
 // JVM checks for the phone's own music in the Now playing widget: PhoneMediaModel.kt. Run with: python3 tools/test-bridge-checks.py
 
@@ -9,7 +9,7 @@ private fun check(name: String, ok: Boolean) {
     println("PASS: $name")
 }
 
-private const val OWN = "net.oxog.phonebox.deskpanel"
+private const val OWN = "io.github.saadibnainan.kochidesk"
 
 private fun s(pkg: String, playing: Boolean = false, paused: Boolean = false, title: Boolean = true) = SessionFacts(pkg, playing, paused, title)
 
@@ -26,7 +26,7 @@ fun main() {
     check("a paused session with a title is shown, so its play button can resume it",
         PhoneMediaModel.pick(OWN, listOf(s("a", paused = true))) == 0)
     check("a stopped session (neither playing nor paused) is not shown", PhoneMediaModel.pick(OWN, listOf(s("a"))) == -1)
-    check("PhoneBox's own session is never shown", PhoneMediaModel.pick(OWN, listOf(s(OWN, playing = true))) == -1)
+    check("KochiDesk's own session is never shown", PhoneMediaModel.pick(OWN, listOf(s(OWN, playing = true))) == -1)
     check("a session without a title is not shown", PhoneMediaModel.pick(OWN, listOf(s("a", playing = true, title = false))) == -1)
     check("a session without a title does not hide the next one",
         PhoneMediaModel.pick(OWN, listOf(s("a", playing = true, title = false), s("b", playing = true))) == 1)

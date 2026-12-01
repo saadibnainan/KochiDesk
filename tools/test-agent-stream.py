@@ -38,14 +38,14 @@ def main():
         raise SystemExit("Missing cached JetBrains annotations; run the Android Gradle build first")
     classpath = os.pathsep.join(map(str, [stdlib, annotations[-1]]))
     # Keep the compiled evidence; the audit workflow retains its artifacts.
-    output = Path(tempfile.mkdtemp(prefix="phonebox-stream-check-"))
+    output = Path(tempfile.mkdtemp(prefix="kochidesk-stream-check-"))
     compiler_cp = os.pathsep.join(map(str, [compiler, *dependencies, annotations[-1]]))
-    sources = [ROOT / "android/app/src/main/java/net/oxog/phonebox/deskpanel/AgentStream.kt",
+    sources = [ROOT / "android/app/src/main/java/io/github/saadibnainan/kochidesk/AgentStream.kt",
                ROOT / "tools/kotlin-tests/AgentLink.kt", ROOT / "tools/kotlin-tests/AgentStreamChecks.kt"]
     subprocess.run(["java", "-cp", compiler_cp, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect",
                     "-jvm-target", "17", "-classpath", classpath, "-d", str(output), *map(str, sources)], check=True, timeout=60)
     result = subprocess.run(["java", "-cp", str(output) + os.pathsep + classpath,
-                             "net.oxog.phonebox.deskpanel.AgentStreamChecksKt", args.mode], timeout=30)
+                             "io.github.saadibnainan.kochidesk.AgentStreamChecksKt", args.mode], timeout=30)
     if result.returncode != 0 or args.mode != "verify":
         raise SystemExit(result.returncode)
     check_agent_link(compiler_cp, classpath, output)
@@ -78,7 +78,7 @@ open class Context {
     open fun getSystemService(name: String): Any? = null
     private val prefs = mutableMapOf<String, SharedPreferencesImpl>()
     open fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs.getOrPut(name) { SharedPreferencesImpl() }
-    open val packageName: String get() = "net.oxog.phonebox.deskpanel"
+    open val packageName: String get() = "io.github.saadibnainan.kochidesk"
     open val packageManager: android.content.pm.PackageManager get() = android.content.pm.PackageManager()
     open val contentResolver: ContentResolver get() = ContentResolver()
     open fun getString(resId: Int, vararg args: Any): String = "err:$resId"
@@ -113,7 +113,7 @@ class ConnectivityManager {
     "WebkitStubs.kt": """package androidx.webkit
 object WebViewCompat { @JvmStatic fun getCurrentWebViewPackage(ctx: android.content.Context): android.content.pm.PackageInfo? = null }
 """,
-    "RStubs.kt": """package net.oxog.phonebox.deskpanel
+    "RStubs.kt": """package io.github.saadibnainan.kochidesk
 object R { object string { const val pair_failed_unreachable = 1; const val pair_failed_code = 2; const val pair_failed_answer = 3; const val pair_failed_certificate = 4 } }
 // No certificate pin from the agent yet, so AgentLink never uses USB here: these checks cover Wi-Fi.
 object UsbKey { fun pin(context: android.content.Context): String? = null; fun get(context: android.content.Context): String = "k" }
@@ -180,7 +180,7 @@ internal class Tok(val s: String) {
 internal fun parseObj(s: String): MutableMap<String, Any?> = (Tok(s).next() as JSONObject).map
 internal fun parseArray(s: String): Collection<*> = (Tok(s).next() as JSONArray).list
 """,
-    "AgentLinkChecks.kt": """package net.oxog.phonebox.deskpanel
+    "AgentLinkChecks.kt": """package io.github.saadibnainan.kochidesk
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -207,9 +207,9 @@ class PairAnswer(private val status: Int, private val body: String) : java.net.H
 /** The USB pairing refresh: only a 200 answer changes the saved computers, and nothing is saved after close(). */
 fun checkPairRefresh() {
     val refresh = AgentLink::class.java.getDeclaredMethod("refreshPairing", java.net.HttpURLConnection::class.java).apply { isAccessible = true }
-    val office = JSONArray().put(JSONObject().put("id", "fp1").put("name", "Office").put("hosts", JSONArray(listOf("10.0.0.2"))).put("port", 8766).put("token", "t1")).toString()
+    val office = JSONArray().put(JSONObject().put("id", "fp1").put("name", "Office").put("hosts", JSONArray(listOf("10.0.0.2"))).put("port", 8776).put("token", "t1")).toString()
     val off = JSONObject().put("pc", "Office").put("enabled", false).toString()
-    val home = JSONObject().put("pc", "Home").put("enabled", true).put("fingerprint", "fp2").put("hosts", JSONArray(listOf("10.0.0.3"))).put("port", 8766).put("token", "t2").toString()
+    val home = JSONObject().put("pc", "Home").put("enabled", true).put("fingerprint", "fp2").put("hosts", JSONArray(listOf("10.0.0.3"))).put("port", 8776).put("token", "t2").toString()
     fun paired(): Pair<AgentLink, Context> {
         val ctx = Context()
         ctx.getSharedPreferences("pairing", 0).edit().putString("pcs", office).putString("active", "fp1").apply()
@@ -240,13 +240,13 @@ fun checkPairRefresh() {
  */
 fun checkAnEmptyMacReportKeepsTheStoredMacs() {
     val refresh = AgentLink::class.java.getDeclaredMethod("refreshPairing", java.net.HttpURLConnection::class.java).apply { isAccessible = true }
-    val stored = JSONArray().put(JSONObject().put("id", "fp1").put("name", "Office").put("hosts", JSONArray(listOf("192.168.1.2"))).put("port", 8766).put("token", "t1")
+    val stored = JSONArray().put(JSONObject().put("id", "fp1").put("name", "Office").put("hosts", JSONArray(listOf("192.168.1.2"))).put("port", 8776).put("token", "t1")
         .put("macs", JSONArray(listOf("AA:BB:CC:DD:EE:01")))).toString()
     fun answerWith(macs: String): String {
         val ctx = Context()
         ctx.getSharedPreferences("pairing", 0).edit().putString("pcs", stored).putString("active", "fp1").apply()
         val link = AgentLink(ctx)
-        val body = "{\\"pc\\":\\"Office\\",\\"enabled\\":true,\\"fingerprint\\":\\"fp1\\",\\"hosts\\":[\\"192.168.1.2\\"],\\"port\\":8766,\\"token\\":\\"t1\\",\\"macs\\":$macs}"
+        val body = "{\\"pc\\":\\"Office\\",\\"enabled\\":true,\\"fingerprint\\":\\"fp1\\",\\"hosts\\":[\\"192.168.1.2\\"],\\"port\\":8776,\\"token\\":\\"t1\\",\\"macs\\":$macs}"
         refresh.invoke(link, PairAnswer(200, body))
         link.close()
         return ctx.getSharedPreferences("pairing", 0).getString("pcs", null)!!
@@ -398,10 +398,10 @@ def check_agent_link(compiler_cp: str, classpath: str, base_out: Path) -> None:
     pfx = link_dir / "server.pfx"
     subprocess.run(
         ["keytool", "-genkeypair", "-alias", "pb", "-keyalg", "EC", "-groupname", "secp256r1",
-         "-sigalg", "SHA256withECDSA", "-dname", "CN=PhoneBoxTest", "-validity", "1",
+         "-sigalg", "SHA256withECDSA", "-dname", "CN=KochiDeskTest", "-validity", "1",
          "-storetype", "PKCS12", "-keystore", str(pfx), "-storepass", "changeit", "-keypass", "changeit"],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
-    deskpanel = ROOT / "android/app/src/main/java/net/oxog/phonebox/deskpanel"
+    deskpanel = ROOT / "android/app/src/main/java/io/github/saadibnainan/kochidesk"
     # Compile the production link and its dependencies that do not require Android.
     src_files = [deskpanel / name for name in ("AgentLink.kt", "WakePacket.kt", "BridgeClip.kt")]
     for name, content in LINK_STUBS.items():
@@ -412,7 +412,7 @@ def check_agent_link(compiler_cp: str, classpath: str, base_out: Path) -> None:
                     "-jvm-target", "17", "-classpath", classpath, "-d", str(cls_dir), *map(str, src_files)],
                    check=True, timeout=60)
     res = subprocess.run(["java", "-cp", str(cls_dir) + os.pathsep + classpath,
-                          "net.oxog.phonebox.deskpanel.AgentLinkChecksKt", str(pfx)], timeout=30)
+                          "io.github.saadibnainan.kochidesk.AgentLinkChecksKt", str(pfx)], timeout=30)
     if res.returncode != 0:
         raise SystemExit(res.returncode)
 

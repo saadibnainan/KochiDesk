@@ -1,4 +1,4 @@
-// PhoneBox desk panel: core, pages, navigation and data from the agent. The widgets live in widgets/*.js;
+// KochiDesk desk panel: core, pages, navigation and data from the agent. The widgets live in widgets/*.js;
 // they import what they need from here, so this module must not run code that needs them while it loads
 // (the start section at the end runs after every module has loaded).
 import { designGrid, gridForViewport, placeWidget, widgetsOnGrid } from './grid.js';
@@ -18,9 +18,9 @@ import './widgets/dictate.js';
 import './widgets/keyboard.js';
 import './widgets/spectrum.js';
 
-// PhoneBox desk panel. Pages are grids of widgets, designed in the agent's settings page.
+// KochiDesk desk panel. Pages are grids of widgets, designed in the agent's settings page.
 // A phone is 12 × 6. A tablet keeps the 12 columns and adds rows, so the page holds more widgets.
-// The panel talks to the PhoneBox agent through "/agent/*", which the Android shell proxies over USB
+// The panel talks to the KochiDesk agent through "/agent/*", which the Android shell proxies over USB
 // (adb reverse) or Wi-Fi to the computer.
 
 export const API = '/agent/api';
@@ -33,8 +33,8 @@ export const API = '/agent/api';
 const DEVICE = (() => {
   try { const d = new URLSearchParams(location.search).get('device') || ''; return /^[A-Za-z0-9]{1,32}$/.test(d) ? d : ''; } catch (_) { return ''; }
 })();
-export const PANEL_HEADERS = { 'X-PhoneBox-Panel': '1', ...(DEVICE ? { 'X-PhoneBox-Device': DEVICE, 'X-PhoneBox-Model': 'Browser' } : {}) };
-export const I18n = window.PhoneBoxI18n;
+export const PANEL_HEADERS = { 'X-KochiDesk-Panel': '1', ...(DEVICE ? { 'X-KochiDesk-Device': DEVICE, 'X-KochiDesk-Model': 'Browser' } : {}) };
+export const I18n = window.KochiDeskI18n;
 export const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
 /** A panel literal translated by its English text (i18n.js PANEL); English when the language has no entry. */
 export const tp = (text) => (I18n && I18n.tp ? I18n.tp(text) : text);
@@ -63,7 +63,7 @@ export const $ = (id) => document.getElementById(id);
 const BRIDGE = ['battery', 'buzz', 'haptic', 'is24Hour', 'pcs', 'selectPc', 'forgetPc', 'setBrightness', 'setHomeScreen', 'setOrientation',
   'setPinned', 'setVolumeKeys', 'setStandby', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneAudio', 'phoneVolume', 'phoneMute'];
 export const bridge = typeof Android === 'undefined' ? null : Object.fromEntries(BRIDGE.filter((m) => typeof Android[m] === 'function')
-  .map((m) => [m, (...args) => Android[m](window.__phoneboxKey || '', ...args)]));
+  .map((m) => [m, (...args) => Android[m](window.__kochideskKey || '', ...args)]));
 // Live preview inside the agent's layout editor: the layout comes from the editor (unsaved), not from the agent.
 export const PREVIEW = new URLSearchParams(location.search).has('preview') && window.parent !== window;
 
@@ -1646,7 +1646,7 @@ export function buildLayout() {
   photoBg.clear();
   pages.forEach((p, pi) => {
     const grid = h('div', 'grid');
-    const pageAppearance = PhoneBoxAppearance.resolve(cfg.display?.appearance, p.appearance);
+    const pageAppearance = KochiDeskAppearance.resolve(cfg.display?.appearance, p.appearance);
     // Upright, pack only the widgets this screen's landscape grid shows, so a phone leaves out tablet-only rows
     // while a tablet held upright keeps them.
     const pl = portrait ? portraitLayout(widgetsOnGrid(p.widgets, designed.cols, designed.rows), viewport.cols) : null;
@@ -1658,13 +1658,13 @@ export function buildLayout() {
       const at = pl ? pl.pos.get(w) : placeWidget(w, designed.cols, designed.rows);
       if (!at) continue; // a widget on a tablet-only row stays off a phone
       const box = h('div', `w w-${w.type}${def.bare ? ' bare' : ' card'}`);
-      const appearance = PhoneBoxAppearance.resolve(cfg.display?.appearance, p.appearance, w.appearance);
+      const appearance = KochiDeskAppearance.resolve(cfg.display?.appearance, p.appearance, w.appearance);
       box.style.gridArea = `${at.y + 1} / ${at.x + 1} / span ${at.h} / span ${at.w}`;
       grid.appendChild(box);
       const ctx = { page: p, w, o: w.options || {}, box, appearance, at, reflow: () => reflowPage(pi) };
       let inst;
       try { inst = def.create(box, ctx) || {}; } catch (e) { box.replaceChildren(h('div', 'empty', `${w.type}: ${e.message}`)); inst = {}; }
-      PhoneBoxAppearance.widget(box, appearance);
+      KochiDeskAppearance.widget(box, appearance);
       mounted.push({ pi, def: inst.needs ? { ...def, needs: inst.needs, always: inst.always ?? def.always } : def, inst, ctx, dirty: true });
     }
     const sec = h('section', 'page', grid);
@@ -1682,7 +1682,7 @@ export function buildLayout() {
       // the tick drives the slideshow: fetch the list, then a new picture every minute on this page only
       photoBg.set(p.id, { id: p.id, layer: imgs, front: 0, inflight: null, order: [], pos: 0, listAt: 0, nextAt: 0, every: 60_000, urls: new Set(), alive: true });
     }
-    PhoneBoxAppearance.page(sec, grid, pageAppearance);
+    KochiDeskAppearance.page(sec, grid, pageAppearance);
     sec.dataset.id = p.id;
     pager.appendChild(sec);
   });
@@ -3124,7 +3124,7 @@ window.onAgentStream = (event, data) => {
   try { d = JSON.parse(data); } catch (_) { return; }
   if (event === 'state') { applyState(d); for (const e of evPre || []) evOffer(e); evPre = null; }
   else if (event === 'work') applyWork(d);
-  else if (event === 'spectrum') window.dispatchEvent(new CustomEvent('phonebox-spectrum', { detail: d }));
+  else if (event === 'spectrum') window.dispatchEvent(new CustomEvent('kochidesk-spectrum', { detail: d }));
   else if (event === 'event') { if (evPre) { evPre.push(d); if (evPre.length > 100) evPre.shift(); } else evOffer(d); }
 };
 export const streaming = () => streamOn && Date.now() - lastStateAt < 3000;
@@ -3216,7 +3216,7 @@ poll();
 if (PREVIEW) {
   let weatherKey = '';
   window.addEventListener('message', (e) => {
-    if (e.origin !== location.origin || e.data?.type !== 'phonebox-preview') return;
+    if (e.origin !== location.origin || e.data?.type !== 'kochidesk-preview') return;
     const c = e.data.config || {};
     // no night screen and no idle return in the preview
     cfg = { ...DEFAULT_CFG, ...c, night: { ...(c.night || {}), enabled: false }, display: { ...(c.display || {}), idleReturnSec: 0 } };
@@ -3230,7 +3230,7 @@ if (PREVIEW) {
     const i = sel && shown(sel) ? list.slice(0, e.data.page).filter(shown).length : -1;
     if (i >= 0 && i !== curPage) goPage(i, true);
   });
-  window.parent.postMessage({ type: 'phonebox-preview-ready' }, location.origin);
+  window.parent.postMessage({ type: 'kochidesk-preview-ready' }, location.origin);
 }
 
 // ---------------------------------------------------------------- battery report (the agent's charge guard)

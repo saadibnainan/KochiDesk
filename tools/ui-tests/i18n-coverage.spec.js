@@ -99,12 +99,12 @@ test('the settings page shows no English left in Vietnamese, with every section 
       for (const c of el.children) walk(c);
     };
     walk(document.body);
-    return { texts: out, names: window.PhoneBoxI18n.LANGUAGES.map((lang) => lang.nativeName) };
+    return { texts: out, names: window.KochiDeskI18n.LANGUAGES.map((lang) => lang.nativeName) };
   });
 
   // Product names and platform names that are not translated on purpose, and demo/sample data the config carries.
   const leftoversKept = englishLeftovers(texts, [
-    'Control Deck', 'PhoneBox', 'Spotify', 'Claude', 'Codex', 'GitHub', 'OBS Studio', 'Home Assistant',
+    'Control Deck', 'KochiDesk', 'Spotify', 'Claude', 'Codex', 'GitHub', 'OBS Studio', 'Home Assistant',
     'Discord', 'Antigravity', 'Tailscale', 'Windows', 'macOS', 'Linux', 'Android', 'WebView',
     'Windows Terminal', 'File Explorer (args: folder)', 'Task Manager', 'AppID', 'PowerShell',
     'JSON', 'HTTPS', 'USB', 'Wi-Fi', 'MIDI', 'OSC', 'SPA', 'CodexBar', 'radio-browser.info',
@@ -133,7 +133,7 @@ test('the settings page shows no English left in Vietnamese, with every section 
 test('widget and template catalog entries are available in every interface language', async ({ page }) => {
   await page.goto('/panel/');
   const out = await page.evaluate(async () => {
-    const I18n = window.PhoneBoxI18n;
+    const I18n = window.KochiDeskI18n;
     const cat = await (await fetch('/widgets.json', { cache: 'no-store' })).json();
     const tpl = await (await fetch('/templates.json', { cache: 'no-store' })).json();
     const widgets = Array.isArray(cat) ? cat : (cat.widgets || []);
@@ -168,7 +168,7 @@ test('widget and template catalog entries are available in every interface langu
 });
 
 test('settings.html keeps no English literal in a position that reaches the screen', async () => {
-  const file = path.join(__dirname, '..', '..', 'agent', 'PhoneBox.Agent', 'settings.html');
+  const file = path.join(__dirname, '..', '..', 'agent', 'KochiDesk.Agent', 'settings.html');
   const src = fs.readFileSync(file, 'utf8');
   const marker = src.indexOf('<script>');
   const script = marker === -1 ? '' : src.slice(marker);

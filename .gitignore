@@ -21,10 +21,10 @@ android/.kotlin/
 # Build output
 dist/
 
-# iOS / Xcode: the project is generated from ios/PhoneBox/project.yml by XcodeGen
-ios/PhoneBox/PhoneBox.xcodeproj/
-ios/PhoneBox/Support/Info.plist
-ios/PhoneBox/build/
+# iOS / Xcode: the project is generated from ios/KochiDesk/project.yml by XcodeGen
+ios/KochiDesk/KochiDesk.xcodeproj/
+ios/KochiDesk/Support/Info.plist
+ios/KochiDesk/build/
 DerivedData/
 
 # Local tooling / personal data
@@ -55,4 +55,5 @@ tools/ui-tests/test-results/
 
 
 *.log
-*.txtprivate-fonts/
+*.txt
+private-fonts/
