@@ -71,7 +71,7 @@ public sealed class ControlDeckTests
     [Fact]
     public void PhoneConfigurationDoesNotExposeControlSecretsOrCommands()
     {
-        var cfg = new AgentConfig { Controls = new() { SpotifyToken = "private-token", Actions = [new() { Id = "sound", Target = "private-file-path" }] } };
+        var cfg = new AgentConfig { Controls = new() { Actions = [new() { Id = "sound", Target = "private-file-path" }] } };
         var json = System.Text.Json.JsonSerializer.Serialize(cfg.ToPublic());
         Assert.DoesNotContain("private-token", json); Assert.DoesNotContain("private-file-path", json);
         Assert.True(Lan.AllowedOverLan("/api/controls/state"));
@@ -567,48 +567,6 @@ public sealed class ControlDeckTests
         }
     }
 
-    [Fact]
-    public async Task PlaylistActionStopsActiveRadioOnlyWhenSpotifySucceeds()
-    {
-        var dir = Path.Combine(Path.GetTempPath(), "phonebox-playlist-focus-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        try
-        {
-            var cfgPath = Path.Combine(dir, "config.json");
-            File.WriteAllText(cfgPath, """
-                {
-                  "controls": {
-                    "spotifyToken": "test-access-token",
-                    "actions": [
-                      { "id": "r-1", "label": "Radyo Fenomen", "kind": "radio", "target": "https://example.com/fenomen.mp3", "value": 80 },
-                      { "id": "pl-1", "label": "Focus Mix", "kind": "playlist", "target": "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M" }
-                    ]
-                  }
-                }
-                """);
-
-            var store = new ConfigStore(cfgPath);
-            var native = new FakeRadioDeckNative();
-            var nextStatus = HttpStatusCode.Forbidden;
-            using var http = new HttpClient(new FakeHttpHandler(_ => new HttpResponseMessage(nextStatus)));
-            using var spotify = new SpotifyControl(store, new AgentEndpoint(), http);
-            using var deck = new ControlDeck(store, native, NullLogger<ControlDeck>.Instance, spotify: spotify);
-
-            Assert.True((await deck.Act("action", "r-1", "", null, null, null, default)).Ok);
-            Assert.Contains("r-1", native.PlayingRadios);
-
-            Assert.False((await deck.Act("action", "pl-1", "", null, null, null, default)).Ok);
-            Assert.Contains("r-1", native.PlayingRadios);
-
-            nextStatus = HttpStatusCode.NoContent;
-            Assert.True((await deck.Act("action", "pl-1", "", null, null, null, default)).Ok);
-            Assert.Empty(native.PlayingRadios);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
-    }
 
     [Fact]
     public async Task DisablingOrRemovingARadioAcrossFocusAndPlayGatesNeverLeavesItPlaying()

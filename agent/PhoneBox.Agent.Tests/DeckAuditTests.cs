@@ -46,21 +46,6 @@ public sealed class DeckAuditTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         { await Task.Delay(TimeSpan.FromSeconds(30), ct); return new(HttpStatusCode.OK); }
     }
-    [Fact]
-    public async Task SpotifyTimeoutIsReportedAsUnavailableInsteadOfThrowing()
-    {
-        var dir = TempDir("spotify");
-        try
-        {
-            var path = Path.Combine(dir, "config.json");
-            File.WriteAllText(path, JsonSerializer.Serialize(new { controls = new { spotifyClientId = "test-client", spotifyToken = "manual-token" } }));
-            using var spotify = new SpotifyControl(new ConfigStore(path), new AgentEndpoint(19885), new HttpClient(new Slow()) { Timeout = TimeSpan.FromMilliseconds(200) });
-            var state = await spotify.Snapshot(default);
-            Assert.False(state["connected"]!.GetValue<bool>());
-            Assert.False((await spotify.Act("favorite", null, default)).Ok);
-        }
-        finally { Directory.Delete(dir, true); }
-    }
 
     // ---- P2: a state-keyed toggle shortcut run through the Control Deck always runs the "on" command
     [Fact]

@@ -82,19 +82,9 @@ builder.Services.AddSingleton<AppCatalog>();
 builder.Services.AddSingleton(_ => new ShortcutIconUploads(Path.Combine(configDir, "icons")));
 builder.Services.AddSingleton(_ => new WallpaperStore(configDir));
 builder.Services.AddSingleton<PairingCodes>();
-// The iOS app's cable link: usbmuxd reaches the app's loopback relay, and each authenticated pipe carries the
-// panel's TLS to the Wi-Fi listener above (see IosUsbBridge). It starts on its own and is quiet without an iPhone.
-builder.Services.AddSingleton(sp => new IosUsbBridge(
-    sp.GetRequiredService<ConfigStore>(),
-    activeLanPort,
-    sp.GetRequiredService<ILogger<IosUsbBridge>>()));
-builder.Services.AddHostedService(sp => sp.GetRequiredService<IosUsbBridge>());
-builder.Services.AddSingleton<SpotifyControl>();
-builder.Services.AddSingleton<PlexControl>();
 builder.Services.AddSingleton<ControlDeck>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ControlDeck>());
 builder.Services.AddSingleton<PushStore>();
-builder.Services.AddSingleton<StockService>();
 // Phone bridge (macOS only): clipboard sharing with the paired phone. Every switch is off until Settings turns it on.
 builder.Services.AddSingleton<BridgeStream>();
 #if !WINDOWS
@@ -128,22 +118,12 @@ AddMonitor<QuotaMonitor>(builder.Services);
 AddMonitor<ProcessMonitor>(builder.Services);
 AddMonitor<SessionMonitor>(builder.Services);
 AddMonitor<OpenCodeApprovals>(builder.Services);
-AddMonitor<FeedMonitor>(builder.Services);
-builder.Services.AddSingleton<PhotoFrame>();
-builder.Services.AddSingleton<CameraFeeds>();
 AddMonitor<GitHubMonitor>(builder.Services);
 AddMonitor<PingMonitor>(builder.Services);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);
 AddMonitor<UpdateService>(builder.Services);
 AddMonitor<PrivacyMonitor>(builder.Services);
-AddMonitor<CalendarMonitor>(builder.Services);
-AddMonitor<DockerMonitor>(builder.Services);
-AddMonitor<ObsMonitor>(builder.Services);
-AddMonitor<DiscordMonitor>(builder.Services);
-AddMonitor<SteamMonitor>(builder.Services);
-builder.Services.AddSingleton<SteamLibrary>();
-builder.Services.AddSingleton(sp => new LyricsService(sp.GetRequiredService<ConfigStore>(), sp.GetRequiredService<ILogger<LyricsService>>()));
 AddMonitor<BatteryMonitor>(builder.Services);
 AddMonitor<RuleEngine>(builder.Services);
 AddMonitor<ChargeGuard>(builder.Services);
@@ -182,48 +162,6 @@ app.MapGet("/api/controls/radio-logo", async (string? id, ControlDeck deck, Http
     ctx.Response.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
     return Results.Bytes(logo.Value.Bytes, logo.Value.Mime);
 });
-app.MapGet("/api/controls/spotify/state", async (SpotifyControl spotify, CancellationToken ct) => Results.Json(await spotify.Snapshot(ct)));
-app.MapPost("/api/controls/spotify/action/{action}", async (string action, string? id, SpotifyControl spotify, ControlDeck deck, CancellationToken ct) =>
-{
-    var res = action is "play-queued" or "playlist"
-        ? await deck.RunWithMediaFocusAsync(async token =>
-        {
-            var result = await spotify.Act(action, id, token);
-            if (result.Ok) deck.StopAllRadios();
-            return result;
-        }, ct)
-        : await spotify.Act(action, id, ct);
-    return Results.Json(res);
-});
-app.MapGet("/api/controls/plex/state", async (PlexControl plex, CancellationToken ct) => Results.Json(await plex.Snapshot(ct)));
-app.MapPost("/api/controls/plex/action/{action}", async (string action, string? id, PlexControl plex, ControlDeck deck, CancellationToken ct) =>
-{
-    var res = action is "play-queued" or "playlist"
-        ? await deck.RunWithMediaFocusAsync(async token =>
-        {
-            var result = await plex.Act(action, id, token);
-            if (result.Ok) deck.StopAllRadios();
-            return result;
-        }, ct)
-        : await plex.Act(action, id, ct);
-    return Results.Json(res);
-});
-// settings page only (not in Lan.AllowedOverLan, not gated): Check connection and the playlist picker
-app.MapGet("/api/controls/plex/check", async (PlexControl plex, CancellationToken ct) => Results.Json(await plex.Check(ct)));
-app.MapGet("/api/controls/plex/playlists", async (PlexControl plex, CancellationToken ct) => Results.Json(await plex.Playlists(ct)));
-app.MapGet("/api/controls/spotify/connect", (SpotifyControl spotify) =>
-{ try { return Results.Json(new { url = spotify.Begin(), redirectUri = spotify.RedirectUri }); } catch (InvalidOperationException ex) { return Results.BadRequest(new { error = ex.Message }); } });
-app.MapPost("/api/controls/spotify/disconnect", async (SpotifyControl spotify, CancellationToken ct) => { await spotify.Disconnect(ct); return Results.Ok(); });
-app.MapGet("/api/controls/spotify/callback", async (string? state, string? code, SpotifyControl spotify, CancellationToken ct) =>
-{
-    try { return state is not null && code is not null && await spotify.Complete(state, code, ct)
-        ? Results.Text("Spotify connected. Return to PhoneBox settings; this tab can be closed.", "text/plain")
-        : Results.BadRequest("Spotify sign-in expired or was refused. Start again from desktop settings."); }
-    catch { return Results.BadRequest("Spotify sign-in failed. Start again from desktop settings."); }
-});
-app.MapGet("/api/controls/obs", async (ObsMonitor obs, CancellationToken ct) => Results.Json(await obs.DeckSnapshot(ct)));
-app.MapPost("/api/controls/obs/{action}", async (string action, string? id, int? value, bool? enabled, ObsMonitor obs, CancellationToken ct) =>
-    Results.Json(await obs.DeckAct(action, id, value, enabled, ct)));
 app.MapGet("/api/controls/radio-directory/countries", async (CancellationToken ct) =>
 {
     try { return Results.Json(new { countries = await RadioBrowserDirectory.GetCountriesAsync(ct) }); }
@@ -276,8 +214,7 @@ app.MapGet("/api/latency", () => Results.Json(timings.Summary()));
 // Security: who may reach what, by the port a request came in on (local, the phone's USB tunnel, the optional Wi-Fi
 // port). See RequestGate.
 var gate = new RequestGate(Port, SameOrigins, usb, activeLanPort, configStore,
-    ctx => ctx.Request.Method == "GET" && ctx.Request.Path == "/api/controls/spotify/callback"
-        && app.Services.GetRequiredService<SpotifyControl>().HasPendingState(ctx.Request.Query["state"]),
+    _ => false,
     app.Logger);
 app.UseWebSockets();
 app.UseRouting();
@@ -417,55 +354,6 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     return Results.Text(json, "application/json; charset=utf-8");
 });
 
-app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck deck, PhotoFrame photos, CameraFeeds cameras, ShortcutIconUploads icons, ILogger<Program> log, CancellationToken ct) =>
-{
-    if (req.ContentType?.StartsWith("application/json") != true) return Results.StatusCode(415);
-    using var r = new StreamReader(req.Body);
-    long? expected = long.TryParse(req.Headers["X-Config-Version"], out var v) ? v : null; // scripts may leave it out
-    var body = await r.ReadToEndAsync();
-    if (LanPortCollidesWithLocal(body, Port))
-        return Results.BadRequest(new { error = $"Wi-Fi port cannot be the same as the local port ({Port})" });
-    if (LanKeysShared(body))
-        return Results.BadRequest(new { error = "The Wi-Fi key and the webhook key must be different: make a new key for one of them" });
-    AgentConfig? proposed = null;
-    try { proposed = JsonSerializer.Deserialize<AgentConfig>(body, ConfigStore.ReadOpts); }
-    catch (JsonException) { }
-    // /api/settings redacts Steam's key for callers that are not the same-origin desktop page.
-    // Keep the configured secret if that redacted (or older) client sends it back as missing/null.
-    if (ConfigStore.PreserveSteamApiKey(proposed, cfg.Get().Steam.ApiKey))
-        body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
-    if (proposed?.Steam is { } steam)
-    {
-        steam.SteamId = string.IsNullOrWhiteSpace(steam.SteamId) ? null : steam.SteamId.Trim();
-        if (steam.SteamId is { } profile && (profile.Length != 17 || !profile.All(char.IsAsciiDigit)))
-        {
-            if (!steam.Enabled || !SteamMonitor.WidgetWanted(proposed))
-                return Results.BadRequest(new { error = "Add a Steam widget to an enabled page and enable Steam before saving a profile URL" });
-            if (string.IsNullOrWhiteSpace(steam.ApiKey))
-                return Results.BadRequest(new { error = "Enter your Steam Web API key before saving a profile URL" });
-            try
-            {
-                steam.SteamId = await SteamMonitor.ResolveAccountId(profile, steam.ApiKey, ct);
-                body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception ex) { return Results.BadRequest(new { error = SteamMonitor.Redact(SteamMonitor.UserError(ex), steam.ApiKey) }); }
-        }
-    }
-    string? err;
-    long savedVersion;
-    lock (IconCommit) err = cfg.Save(body, expected, out savedVersion);
-    if (err == ConfigStore.Conflict) return Results.Json(new { error = err }, statusCode: StatusCodes.Status409Conflict);
-    if (err is not null) return Results.BadRequest(new { error = err });
-    deck.StopDisabledControls();
-    photos.SettingsSaved();
-    cameras.SettingsSaved();
-    deck.ReconcileRadios(waitForGate: true);
-    icons.Cleanup(() => cfg.Get().Shortcuts.Select(s => s.Id)); // drop uploads for shortcuts that got deleted
-    ShortcutIcons.ClearHasIconCache();
-    log.LogInformation("settings saved");
-    return Results.Ok(new { version = savedVersion.ToString(CultureInfo.InvariantCulture) });
-});
 
 // Narrow write path for the phone: only the text of a Note widget may be changed.
 // The text travels in the query string: the Android proxy forwards no request body.
@@ -485,22 +373,6 @@ app.MapPost("/api/widget/{pageId}/{widgetId}/note", (string pageId, string widge
     };
 });
 
-// The phone's other narrow write: a Discord widget's favourite servers and voice channels. Only an id the agent itself
-// reported, only into that widget's two lists (DiscordFavorites). Query string only, like the note above.
-app.MapPost("/api/widget/{pageId}/{widgetId}/discord-favorite", (string pageId, string widgetId, string? kind, string? id, bool? on, string? version, ConfigStore cfg, DiscordMonitor dc) =>
-{
-    // always over the settings the phone has loaded, never over whatever is current
-    if (!long.TryParse(version, out var expected)) return Results.BadRequest(new { error = "version is missing" });
-    DiscordFavorites.Result r;
-    lock (IconCommit) r = DiscordFavorites.Apply(cfg, pageId, widgetId, kind, id, on ?? true, dc.Knows, expected);
-    return r.Status switch
-    {
-        200 => Results.Ok(new { version = r.Version }),
-        404 => Results.NotFound(new { error = r.Error }),
-        409 => Results.Json(new { error = r.Error }, statusCode: StatusCodes.Status409Conflict),
-        _ => Results.BadRequest(new { error = r.Error }),
-    };
-});
 
 app.MapPost("/api/shortcuts/test", async (HttpRequest req, ConfigStore cfg, PushStore push, AudioControl audio, ILogger<Program> log) =>
 {
@@ -531,33 +403,7 @@ app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor)
     bridgeRefused = app.Services.GetService<ClipboardBridge>()?.Refused ?? false,
 }));
 
-// Quotes for the Stocks widget: the watchlist comes from Config.Stocks.
-app.MapGet("/api/stocks", (StockService stocks, ConfigStore cfg) =>
-{
-    if (!cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "stocks")) return Results.NotFound();
-    var (quotes, updated, error) = stocks.Snapshot();
-    return Results.Json(new { quotes, updated, error });
-});
-// Intraday minute prices for one symbol (the Stocks widget's chart mode).
-app.MapGet("/api/stocks/minutes", async (StockService stocks, ConfigStore cfg, string? code) =>
-{
-    if (!cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "stocks" && w.Str("mode") == "chart")) return Results.NotFound();
-    var (points, prev, date, updated, error) = await stocks.MinutesAsync(code ?? "");
-    return points is null
-        ? Results.Json(new { error = error ?? "no data" }, statusCode: 404)
-        : Results.Json(new { points, prevClose = prev, date, updated, error });
-});
 
-// Guba (East Money stock forum) latest posts for one stock code, e.g. "002317".
-app.MapGet("/api/guba", async (ConfigStore cfg, string? code, int? count) =>
-{
-    if (code is null || !cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "guba"
-        && (w.Str("code") ?? "002317").Trim() == code)) return Results.NotFound();
-    var (posts, updated, error) = await GubaFeed.LatestAsync(code, count ?? 10);
-    return posts is null
-        ? Results.Json(new { error = error ?? "no data" }, statusCode: 404)
-        : Results.Json(new { posts, updated, error });
-});
 
 // Phone mic status for the settings page and scripts (local port only: not a phone path, see Lan.AllowedOverLan).
 app.MapGet("/api/phone-mic", (PhoneMic mic) => Results.Json(new { mic = mic.Snapshot() }));
@@ -647,54 +493,14 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true)
         rules = sp.GetRequiredService<RuleEngine>().Active(),
         rulesPaused = sp.GetRequiredService<RuleEngine>().PausedUntil(),
         privacy = sp.GetRequiredService<PrivacyMonitor>().Snapshot(),
-        obs = sp.GetRequiredService<ObsMonitor>().Snapshot() is { Connected: true } o ? new { o.Streaming, o.Recording, o.RecordPaused } : null,
         toggles = Shortcuts.States(sp.GetRequiredService<ConfigStore>().Get(), push, sp.GetRequiredService<AudioControl>()),
         cycles = Shortcuts.CycleStates(sp.GetRequiredService<ConfigStore>().Get()),
         phoneMic = sp.GetRequiredService<PhoneMic>().PhoneState(),
     };
 }
 
-// Upcoming calendar events (Agenda widget); the feed URLs stay here.
-app.MapGet("/api/calendar", (CalendarMonitor cal) => Results.Json(cal.Snapshot()));
 
-// Headlines for the Feeds widget; the feed and article addresses stay here, the phone opens an article by its id.
-app.MapGet("/api/feeds", (FeedMonitor feeds) =>
-{
-    var s = feeds.Snapshot();
-    return Results.Json(new { s.Items, s.Updated, s.Errors, canOpen = feeds.OpenAllowed() });
-});
-// Photo frame: ids of the photos in the chosen folder, then one (scaled-down) photo at a time by id.
-app.MapGet("/api/photos", (PhotoFrame photos) =>
-{
-    var (ids, error, scanning) = photos.List();
-    return Results.Json(new { ids, error, scanning });
-});
-app.MapGet("/api/photos/{id}", async (string id, PhotoFrame photos, HttpResponse res, CancellationToken ct) =>
-{
-    var (bytes, type, error) = await photos.Get(id, ct);
-    if (bytes is null) return Results.Json(new { error }, statusCode: 404);
-    res.Headers.CacheControl = "private, max-age=86400";
-    return Results.File(bytes, type!);
-});
-// Camera widget: the latest picture of the camera a widget shows, as a JPEG. Pulling a camera starts with these requests
-// and stops a few seconds after the last one; without a fresh picture the answer is a state, never an older picture.
-// "fresh" is read as text, not bound as a bool: a value the bool binder can't parse ("1") would answer 400 instead
-app.MapGet("/api/camera", (string? widget, string? fresh, HttpRequest req, HttpResponse res, CameraFeeds cameras) =>
-{
-    var (status, jpeg, state) = cameras.Frame(req.Headers["X-PhoneBox-Device"].ToString(), widget, fresh is "true" or "1");
-    res.Headers.CacheControl = "no-store";
-    res.Headers["X-Content-Type-Options"] = "nosniff";
-    if (status == 204) return Results.NoContent(); // no newer picture than the one this widget has
-    return jpeg is null ? Results.Json(new { state }, statusCode: status) : Results.Bytes(jpeg, "image/jpeg");
-});
-app.MapPost("/api/feeds/open", (string? id, FeedMonitor feeds) =>
-    feeds.Open(id) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 
-// Docker / Podman containers (Docker widget); start / stop / restart only if a widget allows it.
-app.MapGet("/api/docker", async (DockerMonitor docker, CancellationToken ct) =>
-    Results.Json(new { snapshot = await docker.SnapshotAsync(ct), control = docker.ControlAllowed() }));
-app.MapPost("/api/docker/{id}/{action}", async (string id, string action, DockerMonitor docker) =>
-    await docker.ActAsync(id, action) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 
 // Home Assistant (widget): states of the entities the widgets list, and switching those a widget allows.
 app.MapGet("/api/ha/states", async (string? ids, HomeAssistant ha) =>
@@ -712,13 +518,6 @@ app.MapGet("/api/ha/dashboards", async (HomeAssistant ha) => Results.Json(await 
 app.MapPost("/api/ha/test", async (HomeAssistantConfig body) =>
     Results.Json(new { result = await HomeAssistant.TestAsync(body.Url ?? "", body.Token ?? "") }));
 
-// Settings › General › Photo frame › Immich › Load albums (local only: not on the Wi-Fi allow-list). The key in the body
-// is used for this request only; the saved one stands in when the address is unchanged and the field was left empty.
-app.MapPost("/api/immich/albums", async (ImmichAlbumsRequest body, PhotoFrame photos, CancellationToken ct) =>
-{
-    var (albums, error) = await photos.ImmichAlbums(body.Url, body.Key, ct);
-    return albums is null ? Results.Json(new { error }) : Results.Json(new { albums });
-});
 
 // Dictation (widget): text the phone recognized, typed into the app in front (only if that widget allows it).
 // The text is in the query: the phone's WebView sees no request bodies, so its transport (USB and Wi-Fi) sends POSTs
@@ -741,104 +540,9 @@ app.MapPost("/api/console/{profile}/{slot}", async (string profile, string slot,
     return error is null ? Results.Ok(new { ok = true }) : Results.Json(new { error }, statusCode: status);
 });
 
-// OBS Studio (widget): state, scenes and the widget's buttons (only if a widget allows control).
-app.MapGet("/api/obs", (ObsMonitor obs, ConfigStore cfg) => Results.Json(new
-{
-    enabled = cfg.Get().Obs.Enabled,
-    snapshot = obs.Snapshot(),
-    control = cfg.Get().Widgets(enabledPagesOnly: true).Any(w => (w.Type == "obs" || w.Type.StartsWith("obs-")) && w.Bool("control") == true),
-}));
-app.MapPost("/api/obs/{action}", async (string action, string? scene, ObsMonitor obs) =>
-    await obs.ActAsync(action, scene) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
-// Settings › General › OBS › Test (local only: deliberately not under /api/obs, which the phone may reach over Wi-Fi)
-app.MapPost("/api/obs-test", async (ObsConfig body) => Results.Json(new { result = await ObsMonitor.TestAsync(body.Url, body.Password) }));
 
-// Discord (widget): voice channel, mute / deafen, joinable voice channels, notifications; buttons only if a widget allows control.
-app.MapGet("/api/discord", (DiscordMonitor dc, ConfigStore cfg) => Results.Json(new
-{
-    enabled = cfg.Get().Discord.Enabled,
-    snapshot = dc.Snapshot(),
-    control = DiscordMonitor.ControlAllowed(cfg.Get()),
-    share = DiscordMonitor.ShareWanted(cfg.Get()),
-    // the current-channel bar: whether you share (its Live badge and Stop), and whether join and the input mode are
-    // allowed beyond its own Control option (mute, deafen and leave only)
-    shareState = DiscordMonitor.ShareStateWanted(cfg.Get()),
-    joinControl = DiscordMonitor.ControlAllowed(cfg.Get(), "join"),
-    widgetControl = DiscordMonitor.WidgetControl(cfg.Get()),
-    chat = DiscordMonitor.ChatWanted(cfg.Get()),
-    chatUnread = dc.ChatUnread(),
-}));
-// Screen share (its own switch, off by default): the state, and the running apps (names only) while
-// the phone's share view is open. It needs a widget's control (the global switch is not enough). code: what went wrong, for the panel to say in its language.
-app.MapGet("/api/discord/share", (bool? apps, DiscordMonitor dc) => Results.Json(dc.Share(apps == true)));
-app.MapPost("/api/discord/share/{action}", async (string action, int? pid, DiscordMonitor dc) =>
-    await dc.ShareActAsync(action, pid) is { } e ? Results.BadRequest(new { error = e.Error, code = e.Code }) : Results.Ok(new { ok = true }));
-// Chat (read-only, Settings › General › Discord › chat, off by default): the chosen channel's last messages, the servers
-// or, for the phone's channel picker (?picker=true), no messages but the text channels of ?guild=. Only while the setting
-// is on and a Discord widget is on an enabled page; message text comes from memory only.
-app.MapGet("/api/discord/chat", async (string? guild, bool? picker, DiscordMonitor dc, CancellationToken ct) =>
-    Results.Json(await dc.ChatAsync(guild, picker == true, ct)));
-app.MapPost("/api/discord/chat/choose", (string? channel, DiscordMonitor dc) =>
-    dc.ChatChoose(channel) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
-app.MapPost("/api/discord/chat/open", async (DiscordMonitor dc) =>
-    await dc.ChatOpenAsync() is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
-// Ids go in the query string: the Android app lets image requests through by exact path (READ_ONLY_IMAGES).
-app.MapGet("/api/discord/img", async (string kind, string id, string hash, DiscordMonitor dc, CancellationToken ct) =>
-    await dc.ImageAsync(kind, id, hash, ct) is { } img
-        ? Results.File(img.Data, img.Type, lastModified: null, entityTag: null, enableRangeProcessing: false) : Results.NotFound());
-app.MapPost("/api/discord/{action}", async (string action, string? channel, DiscordMonitor dc) =>
-    await dc.ActAsync(action, channel) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 
-// Steam friends presence; the API key stays on the computer and only the public presence snapshot reaches the phone.
-app.MapGet("/api/steam", (SteamMonitor steam, ConfigStore cfg) =>
-{
-    var current = cfg.Get();
-    var widgets = current.Widgets(enabledPagesOnly: true).ToArray();
-    var includeFriends = widgets.Any(w => w.Type == "steam");
-    var includeOffline = widgets.Any(w => w.Type == "steam" && w.Bool("offline") == true);
-    var includeActivity = widgets.Any(w => w.Type == "steam-activity");
-    return Results.Json(new
-    {
-        enabled = current.Steam.Enabled,
-        snapshot = steam.Snapshot(includeFriends, includeOffline, includeActivity),
-    });
-});
-app.MapGet("/api/steam/avatar", async (string id, SteamMonitor steam, CancellationToken ct) =>
-    await steam.AvatarAsync(id, ct) is { } img
-        ? Results.File(img.Data, img.Type, lastModified: null, entityTag: null, enableRangeProcessing: false) : Results.NotFound());
 
-// Steam library from Steam's own files on this computer (no API key, no account): installed games, covers, the game
-// being played. Nothing is read while no Steam library widget is on an enabled page.
-app.MapGet("/api/steam/library", (SteamLibrary library) => Results.Json(library.View()));
-// The installed games (id and name) for the widget's favorites picker in settings. Not in Lan.cs: the computer only.
-app.MapGet("/api/steam/games", (SteamLibrary library) => Results.Json(library.Installed()));
-// A cover from Steam's appcache/librarycache, for an installed app id only (SteamLibrary.FindCover checks the path).
-// The id goes in the query string: the Android app lets image requests through by exact path (READ_ONLY_IMAGES).
-app.MapGet("/api/steam/cover", (string? id, SteamLibrary library, HttpResponse res) =>
-{
-    if (library.CoverPath(id) is not { } path) return Results.NotFound();
-    byte[] bytes;
-    try { bytes = File.ReadAllBytes(path); } catch { return Results.NotFound(); }
-    if (bytes.Length > SteamLibrary.MaxCoverBytes) return Results.NotFound();
-    res.Headers.CacheControl = "private, max-age=86400";
-    return Results.File(bytes, path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg");
-});
-// Starts an installed game through Steam (steam://rungameid/<id>) for the asking widget ("widget=pageId/widgetId"),
-// only with that widget's "Let the phone start games" on (off by default), like the App console and Dictation.
-app.MapPost("/api/steam/launch", (string? id, string? widget, HttpRequest req, SteamLibrary library) =>
-    library.Launch(req.Headers["X-PhoneBox-Device"].ToString(), widget, id) is { } refused
-        ? Results.BadRequest(new { error = refused.Error, code = refused.Code })
-        : Results.Ok(new { ok = true }));
-// Synced lyrics of the track playing now, from LRCLIB, for the asking widget ("widget=pageId/widgetId"): only when that
-// widget is on an enabled page with "Look up lyrics on LRCLIB" turned on (off by default). The track is the one Now playing
-// shows (the agent's own media snapshot, with PhoneBox's Internet Radio in its place while that plays or is paused, which
-// is never looked up): the phone sends no text that could reach LRCLIB.
-app.MapGet("/api/lyrics", async (string? widget, HttpRequest req, MediaMonitor media, ControlDeck deck, LyricsService lyrics, CancellationToken ct) =>
-{
-    var shown = deck.EffectiveMedia(media.Snapshot());
-    if (shown?.App == "Internet Radio") shown = null;
-    return Results.Json(await lyrics.ForAsync(shown, req.Headers["X-PhoneBox-Device"].ToString(), widget, ct));
-});
 
 // Battery levels of wireless devices (headphones, mice, keyboards…), for the Device batteries widget.
 app.MapGet("/api/batteries", (BatteryMonitor b) => Results.Json(new { devices = b.Snapshot() }));
