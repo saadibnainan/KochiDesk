@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **StandBy:** the weather pill shows the feels-like temperature (localised, °C/°F) instead of today's high and low,
+  also beside the media panel.
+
 ## 1.1.0 — 2026-12-01
 
 - **StandBy:** weather pill beside AI usage (now, today's high and low; opens the World page). The Dial face's date

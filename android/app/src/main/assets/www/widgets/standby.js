@@ -7,7 +7,7 @@
 // Colours: hold the clock for the editor (swipe ← → colour, ↑ ↓ face, or tap a swatch); options.color sets the default.
 // While something plays on the computer the clock glides left and a frosted media panel (30 % wide) slides in on the
 // right; it leaves again after playback has been stopped for a short while.
-import { D, LOCALE, chime, darkRoom, clockPeriod, emo, gotoPageRef, h, haptic, hour12, media, pad, quotaProviders, store, wxLines } from '../main.js';
+import { D, LOCALE, chime, darkRoom, clockPeriod, emo, gotoPageRef, h, haptic, hour12, media, pad, quotaProviders, store, t, wxDeg, wxLines } from '../main.js';
 import { W } from '../registry.js';
 import { EXTRA_FACES } from './standby-faces.js';
 
@@ -241,9 +241,9 @@ W.standby = {
     aiBtn.type = 'button';
     aiBtn.setAttribute('aria-label', 'AI usage');
     aiBtn.addEventListener('click', () => { haptic(); gotoPageRef('ai'); });
-    // Weather: a frosted pill beside AI usage (icon, now, today's high/low); tap opens the World page with the forecast
-    const wxIc = h('span', 'sbx-wx-ic'), wxNow = h('b', ''), wxRange = h('span', 'sbx-wx-range');
-    const wxBtn = h('button', 'sbx-wx', wxIc, wxNow, wxRange);
+    // Weather: a frosted pill beside AI usage (icon, now, feels like); tap opens the World page with the forecast
+    const wxIc = h('span', 'sbx-wx-ic'), wxNow = h('b', ''), wxFeels = h('span', 'sbx-wx-feels');
+    const wxBtn = h('button', 'sbx-wx', wxIc, wxNow, wxFeels);
     wxBtn.type = 'button';
     wxBtn.hidden = true;
     wxBtn.addEventListener('click', () => { haptic(); gotoPageRef('world'); });
@@ -541,8 +541,8 @@ W.standby = {
       if (!l) return;
       if (wxIconKey !== l.icon) { wxIconKey = l.icon; wxIc.replaceChildren(emo(l.icon)); }
       setText(wxNow, l.temp);
-      const d = D.weather?.daily, hi = d?.temperature_2m_max?.[0], lo = d?.temperature_2m_min?.[0];
-      setText(wxRange, hi != null && lo != null ? `↑${Math.round(hi)}° ↓${Math.round(lo)}°` : '');
+      const feels = D.weather?.current?.apparent_temperature;
+      setText(wxFeels, feels != null ? t('wx.feelsLike', { deg: wxDeg(feels) }) : '');
       wxBtn.setAttribute('aria-label', `Weather ${l.temp}, ${l.desc}`);
     };
     const ring = (pct, color) => {

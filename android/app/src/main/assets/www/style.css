@@ -1644,8 +1644,8 @@ body[data-theme]::before { display: none; }  /* no ambient gradient: flat black 
 .sbx-wx[hidden] { display: none; }
 .sbx-wx-ic { display: inline-flex; color: #ffd60a; }
 .sbx-wx-ic .ico { width: 1.15em; height: 1.15em; }
-.sbx-wx-range { color: rgba(235, 235, 245, .6); font-weight: 500; }
-.sbx-wx-range:empty, .sbx.with-media .sbx-wx-range { display: none; }  /* narrow row next to media: icon + now only */
+.sbx-wx-feels { color: rgba(235, 235, 245, .6); font-weight: 500; }
+.sbx-wx-feels:empty { display: none; }
 .sbx-ring { width: 1.25em; height: 1.25em; display: inline-block; }
 .sbx-ring svg { width: 100%; height: 100%; display: block; }
 .sbx-ring circle { fill: none; stroke-width: 4.5; }
@@ -1912,7 +1912,7 @@ html[data-font="nothing"] .sbx[data-face="tall"] .sbx-clock { font-size: min(64c
 
 /* ---- StandBy night (red, like iOS StandBy's night mode) ---- */
 .sbx.sbx-night .sbx-focus, .sbx.sbx-night .sbx-ai, .sbx.sbx-night .sbx-wx { color: #b3261e; background: rgba(179, 38, 30, .08); border-color: rgba(179, 38, 30, .2); }
-.sbx.sbx-night .sbx-ai-ic, .sbx.sbx-night .sbx-ai-reset, .sbx.sbx-night .sbx-wx-ic, .sbx.sbx-night .sbx-wx-range, .sbx.sbx-night .sbx-phase, .sbx.sbx-night .sbx-side, .sbx.sbx-night .sbx-side * { color: #b3261e !important; }
+.sbx.sbx-night .sbx-ai-ic, .sbx.sbx-night .sbx-ai-reset, .sbx.sbx-night .sbx-wx-ic, .sbx.sbx-night .sbx-wx-feels, .sbx.sbx-night .sbx-phase, .sbx.sbx-night .sbx-side, .sbx.sbx-night .sbx-side * { color: #b3261e !important; }
 .sbx.sbx-night .sbx-tag, .sbx.sbx-night .sbx-date { color: #b3261e !important; opacity: .6; }
 .sbx.sbx-night .sbx-ring .fg { stroke: #b3261e; }
 .sbx.sbx-night .sbx-ring .bg { stroke: rgba(179, 38, 30, .22); }
