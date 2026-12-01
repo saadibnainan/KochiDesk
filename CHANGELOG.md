@@ -2,6 +2,9 @@
 
 ## 1.1.0 — 2026-12-01
 
+- **StandBy:** weather pill beside AI usage (now, today's high and low; opens the World page). The Dial face's date
+  sits in the top-right corner, level with the name tag, instead of on the pill row.
+- **Radio:** in grid view, a short widget's rows share its height, so no station is cut off.
 - **Linux:** `kochidesk-adb-reconnect` restarts the adb server when a phone on USB exposes an ADB interface that adb does
   not list (boot race: adb started before udev granted access to a slow-enumerating phone).
 - **Repository:** the `linux/bin` scripts are now tracked (an ignore rule for .NET `bin/` hid them); CI; contributing
