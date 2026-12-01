@@ -14,7 +14,6 @@ public sealed class IntegrationVisibilityTests
     {
         await using var f = new IntegrationVisibilityFixture();
         f.Configure(enabled: false, control: true, stack);
-        Assert.False(f.Docker.ControlAllowed());
         Assert.NotNull(await f.Ha.ToggleAsync("light.desk"));
         Assert.Equal(0, f.Mutations);
         Assert.Empty(await f.StateIds());
@@ -27,15 +26,12 @@ public sealed class IntegrationVisibilityTests
     {
         await using var f = new IntegrationVisibilityFixture();
         f.Configure(enabled: true, control: false, stack);
-        Assert.False(f.Docker.ControlAllowed());
         Assert.NotNull(await f.Ha.ToggleAsync("light.desk"));
         Assert.Equal(0, f.Mutations);
         f.Configure(enabled: true, control: true, stack);
-        Assert.True(f.Docker.ControlAllowed());
         Assert.Null(await f.Ha.ToggleAsync("light.desk"));
         Assert.Equal(1, f.Mutations);
         f.Configure(enabled: false, control: true, stack);
-        Assert.False(f.Docker.ControlAllowed());
         Assert.NotNull(await f.Ha.ToggleAsync("light.desk"));
         Assert.Equal(1, f.Mutations);
     }
@@ -45,7 +41,6 @@ public sealed class IntegrationVisibilityTests
     {
         await using var f = new IntegrationVisibilityFixture();
         f.Configure(enabled: true, control: true, stack: true, childEnabled: false);
-        Assert.False(f.Docker.ControlAllowed());
         Assert.NotNull(await f.Ha.ToggleAsync("light.desk"));
         Assert.Equal(0, f.Mutations);
         Assert.Empty(await f.StateIds());
@@ -62,14 +57,12 @@ public sealed class IntegrationVisibilityFixture : IAsyncDisposable
     private readonly Task _serve;
     private int _mutations;
     public int Mutations => Volatile.Read(ref _mutations);
-    public DockerMonitor Docker { get; }
     public HomeAssistant Ha { get; }
 
     public IntegrationVisibilityFixture()
     {
         Directory.CreateDirectory(_dir);
         _store = new ConfigStore(Path.Combine(_dir, "config.json"));
-        Docker = new DockerMonitor(_store, NullLogger<DockerMonitor>.Instance);
         Ha = new HomeAssistant(_store, NullLogger<HomeAssistant>.Instance);
         _serve = Serve();
     }
@@ -118,7 +111,6 @@ public sealed class IntegrationVisibilityFixture : IAsyncDisposable
     {
         _server.Close();
         await _serve.WaitAsync(TimeSpan.FromSeconds(5));
-        Docker.Dispose();
         Directory.Delete(_dir, recursive: true);
     }
 }

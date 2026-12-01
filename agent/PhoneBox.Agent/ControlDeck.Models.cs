@@ -7,15 +7,8 @@ public sealed class ControlDeckConfig
     public bool AllowOnlineRadioLogos { get; set; }
     public List<DeckAction> Actions { get; set; } = [];
     public List<DeckProfile> Profiles { get; set; } = [];
-    public string? SpotifyToken { get; set; }
-    public string? SpotifyDevice { get; set; }
     public string? MixerExecutable { get; set; }
     public string? MixerLibrary { get; set; }
-    public string? SpotifyClientId { get; set; }
-    public string? SpotifyRefreshToken { get; set; }
-    public string? PlexUrl { get; set; }
-    public string? PlexToken { get; set; }
-    public string? PlexPlayerUrl { get; set; } = PlexControl.DefaultPlayerUrl;
 }
 
 /// <summary>Computer-side bindings. Only Id/Label/Kind are sent to a phone.</summary>

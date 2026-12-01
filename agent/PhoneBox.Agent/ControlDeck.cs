@@ -13,8 +13,6 @@ public sealed partial class ControlDeck : BackgroundService
     private readonly ILogger<ControlDeck> _log;
     private readonly IDeckNative _native;
     private readonly Func<long> _now;
-    private readonly SpotifyControl? _spotify;
-    private readonly PlexControl? _plex;
     private readonly ControlTasks _tasks;
     private readonly MicrophoneLeases _ptt;
     // Serializes push-to-talk with panic, so a hold cannot begin between panic dropping the leases and muting.
@@ -54,9 +52,8 @@ public sealed partial class ControlDeck : BackgroundService
 
     private readonly PushStore? _push;
     private readonly AudioControl? _master;
-    private readonly IVirtualCamera? _camera;
-    public ControlDeck(ConfigStore config, AudioControl audio, MediaMonitor media, ILogger<ControlDeck> log, SpotifyControl spotify, PlexControl plex, PushStore push, ObsMonitor obs)
-        : this(config, CreateNative(audio, media, log), log, null, push, audio, spotify, plex: plex, camera: obs) { }
+    public ControlDeck(ConfigStore config, AudioControl audio, MediaMonitor media, ILogger<ControlDeck> log, PushStore push)
+        : this(config, CreateNative(audio, media, log), log, null, push, audio) { }
 
     private static IDeckNative CreateNative(AudioControl audio, MediaMonitor media, ILogger log)
     {
@@ -66,9 +63,9 @@ public sealed partial class ControlDeck : BackgroundService
         return new PortableDeckNative(audio, media);
 #endif
     }
-    internal ControlDeck(ConfigStore config, IDeckNative native, ILogger<ControlDeck> log, Func<long>? now = null, PushStore? push = null, AudioControl? master = null, SpotifyControl? spotify = null, RadioLogoCache? logos = null, PlexControl? plex = null, IVirtualCamera? camera = null)
+    internal ControlDeck(ConfigStore config, IDeckNative native, ILogger<ControlDeck> log, Func<long>? now = null, PushStore? push = null, AudioControl? master = null, RadioLogoCache? logos = null)
     {
-        _config = config; _log = log; _push = push; _master = master; _spotify = spotify; _plex = plex; _camera = camera;
+        _config = config; _log = log; _push = push; _master = master;
         _now = now ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         _tasks = new(config, log);
         _native = native;
@@ -360,32 +357,15 @@ public sealed partial class ControlDeck : BackgroundService
             }
             micState = all ? "muted" : "pending";
         }
-        // the camera step runs even when no microphone could be muted
-        VirtualCameraStop camera;
-        try { camera = _camera is null ? VirtualCameraStop.NotConnected : await _camera.StopVirtualCamAsync(ct); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { _log.LogDebug(ex, "Stopping the OBS virtual camera failed"); camera = VirtualCameraStop.Failed; }
-        var cameraState = camera switch
-        {
-            VirtualCameraStop.Stopped => "stopped", VirtualCameraStop.AlreadyOff => "off",
-            VirtualCameraStop.NotConnected => "not-connected", _ => "failed",
-        };
-        var ok = micState == "muted" && camera is VirtualCameraStop.Stopped or VirtualCameraStop.AlreadyOff;
+        var ok = micState == "muted";
         var micText = micState switch
         {
             "muted" => "Microphones muted",
             "pending" => "A microphone could not be muted; retrying",
             _ => "No microphone could be muted",
         };
-        var cameraText = cameraState switch
-        {
-            "stopped" => "OBS virtual camera stopped",
-            "off" => "OBS virtual camera was already off",
-            "not-connected" => "Camera not turned off: OBS is not connected",
-            _ => "Camera not turned off: OBS did not stop the virtual camera",
-        };
-        _log.LogInformation("Mics off, camera off: {Mics}; {Camera}", micText, cameraText);
-        return new(ok, ok ? null : micText + " · " + cameraText, Mics: micState, Camera: cameraState);
+        _log.LogInformation("Mics off: {Mics}", micText);
+        return new(ok, ok ? null : micText, Mics: micState);
     }
 
     /// <summary>
@@ -564,22 +544,6 @@ public sealed partial class ControlDeck : BackgroundService
             case "osc":
                 await SendOsc(action.Device ?? "", action.Target, value ?? action.Value, ct); return new(true);
             case "workflow": return await Workflow(action, ct);
-            case "playlist":
-                if (_spotify is null) return new(false, "Spotify is unavailable");
-                return await RunWithMediaFocusAsync(async token =>
-                {
-                    var res = await _spotify.Act("playlist", action.Id, token);
-                    if (res.Ok) StopAllRadios(clearLast: true);
-                    return res;
-                }, ct);
-            case "plex-playlist":
-                if (_plex is null) return new(false, "Plex is unavailable");
-                return await RunWithMediaFocusAsync(async token =>
-                {
-                    var res = await _plex.Act("playlist", action.Id, token);
-                    if (res.Ok) StopAllRadios(clearLast: true);
-                    return res;
-                }, ct);
             case "audio-route": return await RouteAudio(action, ct);
             case "mixer": case "mixer-mute": return MixerAction(action, value);
             default:

@@ -20,7 +20,7 @@ public sealed class ControlDeckUnmuteTests : IDisposable
     }
 
     private ControlDeck Deck(MicsNative native) =>
-        new(new ConfigStore(_cfg), native, NullLogger<ControlDeck>.Instance, camera: new StoppedCamera());
+        new(new ConfigStore(_cfg), native, NullLogger<ControlDeck>.Instance);
 
     private static Task<DeckResult> Act(ControlDeck deck, string kind, string? id = null, string? op = null, bool? muted = null, string? lease = null) =>
         deck.Act(kind, id, op, null, muted, lease, default);
@@ -200,11 +200,6 @@ public sealed class ControlDeckUnmuteTests : IDisposable
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
-    }
-
-    private sealed class StoppedCamera : IVirtualCamera
-    {
-        public Task<VirtualCameraStop> StopVirtualCamAsync(CancellationToken ct) => Task.FromResult(VirtualCameraStop.Stopped);
     }
 
     /// <summary>One speaker and the given microphones (id, muted).</summary>

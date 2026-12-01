@@ -74,30 +74,11 @@ public sealed class ControlDeckPanicTests : IDisposable
 
     // "Mics off, camera off" (#387): panic's microphone path without the outputs, plus the OBS virtual camera
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task MicsCameraOffMutesTheMicrophonesLeavesTheOutputsAndStopsTheCamera(bool speakerMuted)
-    {
-        var native = new PanicNative(micMuted: false, speakerMuted);
-        var camera = new FakeCamera(VirtualCameraStop.Stopped);
-        using var deck = new ControlDeck(new ConfigStore(_cfg), native, NullLogger<ControlDeck>.Instance, camera: camera);
-        var result = await deck.Act("mics-camera-off", null, null, null, null, null, default);
-        Assert.True(result.Ok);
-        Assert.Null(result.Error);
-        Assert.Equal("muted", result.Mics);
-        Assert.Equal("stopped", result.Camera);
-        Assert.True(native.MicMuted);
-        Assert.Equal(speakerMuted, native.SpeakerMuted);
-        Assert.DoesNotContain("spk-1", native.Calls); // the outputs are not even asked
-        Assert.Equal(1, camera.Calls);
-    }
-
     [Fact]
     public async Task MicsCameraOffKeepsARefusedMicrophonePendingAndClosedToPushToTalk()
     {
         var native = new PanicNative(micMuted: true);
-        using var deck = new ControlDeck(new ConfigStore(_cfg), native, NullLogger<ControlDeck>.Instance, camera: new FakeCamera(VirtualCameraStop.Stopped));
+        using var deck = new ControlDeck(new ConfigStore(_cfg), native, NullLogger<ControlDeck>.Instance);
         var hold = await deck.Act("ptt", "mic-1", "begin", null, null, null, default);
         Assert.True(hold.Ok);
         Assert.False(native.MicMuted);
@@ -106,7 +87,6 @@ public sealed class ControlDeckPanicTests : IDisposable
         var result = await deck.Act("mics-camera-off", null, null, null, null, null, default);
         Assert.False(result.Ok);
         Assert.Equal("pending", result.Mics);
-        Assert.Equal("stopped", result.Camera);
         Assert.Contains("could not be muted", result.Error);
         Assert.False(native.MicMuted);
         // the held talk key can neither keep the microphone nor take it again
@@ -119,60 +99,9 @@ public sealed class ControlDeckPanicTests : IDisposable
         Assert.DoesNotContain("spk-1", native.Calls);
     }
 
-    [Theory]
-    [InlineData(VirtualCameraStop.NotConnected, "not-connected", "OBS is not connected")]
-    [InlineData(VirtualCameraStop.Failed, "failed", "OBS did not stop the virtual camera")]
-    public async Task MicsCameraOffNeverReportsACameraObsDidNotStop(VirtualCameraStop outcome, string code, string reason)
-    {
-        var native = new PanicNative(micMuted: false);
-        var camera = new FakeCamera(outcome);
-        using var deck = new ControlDeck(new ConfigStore(_cfg), native, NullLogger<ControlDeck>.Instance, camera: camera);
-        var result = await deck.Act("mics-camera-off", null, null, null, null, null, default);
-        Assert.False(result.Ok);
-        Assert.Equal("muted", result.Mics);
-        Assert.Equal(code, result.Camera);
-        Assert.Contains("Camera not turned off: " + reason, result.Error);
-        Assert.True(native.MicMuted); // the microphones are muted all the same
-        Assert.Equal(1, camera.Calls);
-    }
-
-    [Fact]
-    public async Task MicsCameraOffWithoutObsOrMicrophonesSaysSo()
-    {
-        // no OBS at all: the camera is not reported as off
-        var native = new PanicNative(micMuted: false);
-        using (var deck = new ControlDeck(new ConfigStore(_cfg), native, NullLogger<ControlDeck>.Instance))
-        {
-            var result = await deck.Act("mics-camera-off", null, null, null, null, null, default);
-            Assert.False(result.Ok);
-            Assert.Equal("not-connected", result.Camera);
-            Assert.True(native.MicMuted);
-        }
-
-        // no audio: the camera is still stopped, and the microphones are not reported as muted
-        var silent = new PanicNative(micMuted: false) { AudioAvailable = false };
-        var camera = new FakeCamera(VirtualCameraStop.AlreadyOff);
-        using (var deck = new ControlDeck(new ConfigStore(_cfg), silent, NullLogger<ControlDeck>.Instance, camera: camera))
-        {
-            var result = await deck.Act("mics-camera-off", null, null, null, null, null, default);
-            Assert.False(result.Ok);
-            Assert.Equal("unavailable", result.Mics);
-            Assert.Equal("off", result.Camera);
-            Assert.Equal(1, camera.Calls);
-            Assert.Empty(silent.Calls);
-        }
-    }
-
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
-    }
-
-    private sealed class FakeCamera(VirtualCameraStop outcome) : IVirtualCamera
-    {
-        private int _calls;
-        public int Calls => Volatile.Read(ref _calls);
-        public Task<VirtualCameraStop> StopVirtualCamAsync(CancellationToken ct) { Interlocked.Increment(ref _calls); return Task.FromResult(outcome); }
     }
 
     private sealed class PanicNative(bool micMuted, bool speakerMuted = false) : IDeckNative

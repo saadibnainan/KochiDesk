@@ -203,47 +203,4 @@ public sealed class ControlDeckCommandTests
     /// Verifies disabled playlist controls return "Control is disabled", profiles skip disabled actions,
     /// disabled tasks/servers can still be stopped, and missing JSON "enabled" defaults to true.
     /// </summary>
-    [Fact]
-    public async Task DisabledPlaylistProfileAndDefaultEnablementBehaveSafely()
-    {
-        var dir=Path.Combine(Path.GetTempPath(),"phonebox-ctrl-disabled-"+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        try
-        {
-            var cfgPath=Path.Combine(dir,"config.json");
-            File.WriteAllText(cfgPath,"""
-                {"controls":{
-                  "actions":[
-                    {"id":"pl1","label":"Chill","kind":"playlist","target":"spotify:playlist:37i9dQZF1DX4WYpdgoIcn6","enabled":false},
-                    {"id":"r1","label":"Disabled Radio","kind":"radio","target":"https://example.com/1","value":70,"enabled":false},
-                    {"id":"r2","label":"Enabled Radio","kind":"radio","target":"https://example.com/2","value":75},
-                    {"id":"t1","label":"Disabled Task","kind":"task","target":"missing-shortcut","enabled":false}
-                  ],
-                  "profiles":[{"id":"p1","label":"Mix","levels":[],"actions":["r1","r2"]}]
-                }}
-                """);
-            var cfg=new ConfigStore(cfgPath);
-            Assert.True(cfg.Get().Controls.Actions.First(a=>a.Id=="r2").Enabled);
-
-            using var spotify=new SpotifyControl(cfg,new AgentEndpoint(19885),new HttpClient());
-            var spRes=await spotify.Act("playlist","pl1",CancellationToken.None);
-            Assert.False(spRes.Ok);
-            Assert.Equal("Control is disabled",spRes.Error);
-
-            var native=new Native();
-            using var deck=new ControlDeck(cfg,native,NullLogger<ControlDeck>.Instance,()=>1000);
-            var taskStop=await deck.Act("action","t1","stop",null,null,null,default);
-            Assert.False(taskStop.Ok);
-            Assert.Equal("This task is not running",taskStop.Error);
-
-            var profRes=await deck.Act("profile","p1",null,null,null,null,default);
-            Assert.True(profRes.Ok);
-            Assert.Contains("sound:75",native.Writes);
-            Assert.DoesNotContain("sound:70",native.Writes);
-        }
-        finally
-        {
-            try{Directory.Delete(dir,true);}catch{}
-        }
-    }
 }
