@@ -1,0 +1,23 @@
+[Unit]
+Description=KochiDesk agent (desk panel for an Android phone)
+Documentation=file://%h/.local/share/KochiDesk/docs/README.md
+# Start once the desktop session has handed WAYLAND_DISPLAY/DISPLAY to the user manager: started earlier, every key,
+# link and window action fails while the panel still looks connected.
+After=graphical-session.target kochidesk-input.service
+PartOf=graphical-session.target
+
+[Service]
+# The shims (xdotool → kochidesk-input, xset → the desktop's own screen-off) come first on this service's PATH only.
+ExecStart=/bin/sh -c 'export PATH="%h/.local/share/KochiDesk/shims:%h/.local/share/KochiDesk/bin:$$PATH"; exec "%h/.local/share/KochiDesk/app/KochiDeskAgent"'
+Restart=on-failure
+RestartSec=5
+# Apps opened from the panel are children of the agent: stop only the agent, so they (and adb's server with its
+# wireless link) survive an agent restart.
+KillMode=process
+# the GPU reader ignores SIGPIPE and could outlive a crashed agent
+ExecStopPost=-/usr/bin/pkill -u %U -f query-gpu=index,utilization.gpu,temperature.gpu,power.draw
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=graphical-session.target

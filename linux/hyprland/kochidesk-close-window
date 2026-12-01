@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# kochidesk-close-window — close the focused window (the Remote keyboard's ⌘ Q key, hidden shortcut kb-cmd-q).
+# A keystroke from a virtual keyboard does not fire the compositor's own binds, so this runs the bind's action directly.
+command -v hyprctl >/dev/null && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || exit 0
+hyprctl dispatch 'hl.dsp.window.close()' 2>/dev/null | grep -qi error && exec hyprctl dispatch killactive
+exit 0

@@ -1,172 +1,104 @@
 #!/usr/bin/env bash
-# KochiDesk installer for Linux and macOS.
+# Install KochiDesk on Linux for the current user and set up the phone. Run it from the source checkout (after
+# scripts/build.sh) or from an unzipped KochiDesk-<version> bundle. It never uses sudo: anything that needs root is
+# printed for you to run, once.
 #
-#   ./scripts/install.sh                 # build and install the agent, then start it
-#   ./scripts/install.sh --autostart     # ... and start it at login (systemd user service / launchd agent)
-#   ./scripts/install.sh --apk           # ... and install the panel app on the connected phone
-#   ./scripts/install.sh --serial <id>   # pick the phone when several devices are connected
+#   scripts/install.sh            agent + helpers + services; then the phone over USB if one is plugged in
+#   scripts/install.sh --usb      wait for a phone on USB, install the app
+#   scripts/install.sh --wifi     pair a phone over Wi-Fi (Wireless debugging), install the app
+#   scripts/install.sh --yes      do not ask before each step (for AI agents and scripts)
+#   scripts/install.sh --no-phone only the computer side
 #
-# Needs the .NET 10 SDK (https://dotnet.microsoft.com/download) and adb:
-#   Ubuntu/Debian: sudo apt install adb       Fedora: sudo dnf install android-tools       macOS: brew install android-platform-tools
-# Optional, for more widgets on Linux: playerctl (now playing), wireplumber or pulseaudio-utils (volume), xprintidle.
+# Every step prints "==> what it does" first and "OK"/"FAIL" after, so a person or an AI agent can follow along.
 set -euo pipefail
-
-root="$(cd "$(dirname "$0")/.." && pwd)"
-autostart=0; apk=0; serial=""
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --autostart) autostart=1 ;;
-    --apk) apk=1 ;;
-    --serial)
-      if [[ $# -lt 2 || -z $2 || $2 == -* ]]; then
-        echo "--serial needs a value" >&2
-        exit 2
-      fi
-      serial="$2"
-      shift
-      ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
-    *) echo "unknown option: $1" >&2; exit 2 ;;
-  esac
-  shift
+here="$(cd "$(dirname "$0")/.." && pwd)"
+mode=auto yes=0
+for a in "$@"; do
+  case "$a" in --usb) mode=usb ;; --wifi) mode=wifi ;; --no-phone) mode=none ;; --yes|-y) yes=1 ;;
+    -h|--help) sed -n 2,13p "$0"; exit 0 ;; *) echo "install.sh: unknown option $a" >&2; exit 2 ;; esac
 done
+KD_HOME="$HOME/.local/share/KochiDesk"
+UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+step() { echo; echo "==> $*"; }
+ok() { echo "OK    $*"; }
+fail() { echo "FAIL  $*" >&2; exit 1; }
+ask() { [ "$yes" = 1 ] && return 0; local r; read -r -p "$1 [Y/n] " r; [ -z "$r" ] || [[ "$r" =~ ^[Yy] ]]; }
 
-case "$(uname -s)" in
-  Linux) os=linux ;;
-  Darwin) os=osx ;;
-  *) echo "Unsupported system: $(uname -s). On Windows use scripts/install.ps1." >&2; exit 1 ;;
-esac
-case "$(uname -m)" in
-  x86_64|amd64) arch=x64 ;;
-  arm64|aarch64) arch=arm64 ;;
-  *) echo "Unsupported CPU: $(uname -m)" >&2; exit 1 ;;
-esac
-rid="$os-$arch"
+# ---- where the build is: a bundle has agent-linux-<arch>/ at its top, a checkout has it in dist/
+arch=$(uname -m); case "$arch" in x86_64) rid=linux-x64 ;; aarch64|arm64) rid=linux-arm64 ;; *) fail "unsupported CPU $arch" ;; esac
+agent=""
+for d in "$here/agent-$rid" "$here/dist/agent-$rid"; do [ -x "$d/KochiDeskAgent" ] && agent="$d" && break; done
+[ -n "$agent" ] || fail "no built agent for $rid — run scripts/build.sh first (or use a KochiDesk bundle)"
+apk=$(ls -t "$agent"/KochiDesk-*.apk 2>/dev/null | head -1 || true)
 
-command -v dotnet >/dev/null || { echo ".NET 10 SDK is required: https://dotnet.microsoft.com/download" >&2; exit 1; }
+step "checking what this computer has"
+command -v adb >/dev/null && ok "adb" || fail "adb is missing. Install it once, then run this again:
+      Arch/CachyOS: sudo pacman -S android-tools android-udev
+      Debian/Ubuntu: sudo apt install adb
+      Fedora: sudo dnf install android-tools"
+for t in curl jq; do command -v $t >/dev/null && ok "$t" || fail "$t is missing (install the '$t' package)"; done
+command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1 && ok "systemd user session" \
+  || fail "no systemd user session: start $KD_HOME/app/KochiDeskAgent from your desktop's autostart instead (docs/LINUX.md)"
 
-# the service files below need DOTNET_ROOT; Homebrew keeps the runtime in libexec, not next to the dotnet link
-if [ -z "${DOTNET_ROOT:-}" ]; then
-  if command -v brew >/dev/null && [ -d "$(brew --prefix dotnet 2>/dev/null)/libexec" ]; then
-    export DOTNET_ROOT="$(brew --prefix dotnet)/libexec"
-  else
-    export DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)" 2>/dev/null || command -v dotnet)")"
-  fi
-fi
+step "installing the agent and helpers into $KD_HOME"
+ask "Install KochiDesk for $(id -un)?" || exit 0
+systemctl --user stop kochidesk 2>/dev/null || true
+mkdir -p "$KD_HOME"/{app,bin,shims,docs} "$UNITS" "$HOME/.local/bin"
+rm -rf "$KD_HOME/app.new"; cp -r "$agent" "$KD_HOME/app.new"; rm -rf "$KD_HOME/app"; mv "$KD_HOME/app.new" "$KD_HOME/app"
+install -m 755 "$here"/linux/bin/* "$KD_HOME/bin/"
+install -m 755 "$here"/linux/shims/* "$KD_HOME/shims/"
+install -m 755 "$here"/linux/hyprland/* "$KD_HOME/bin/"
+cp -r "$here"/docs/. "$KD_HOME/docs/" 2>/dev/null || true
+cp "$here/README.md" "$KD_HOME/docs/README.md" 2>/dev/null || true
+ln -sf "$KD_HOME/bin/kochidesk" "$HOME/.local/bin/kochidesk"
+[ -d "$here/.git" ] && echo "$here" > "$KD_HOME/source"
+install -m 644 "$here"/linux/systemd/*.service "$UNITS/"
+ok "agent $(basename "$(dirname "$agent/x")") → $KD_HOME/app; command: kochidesk"
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "NOTE  add ~/.local/bin to your PATH to use the kochidesk command" ;; esac
 
-echo "==> Building the agent ($rid)"
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
-dotnet publish "$root/agent/KochiDesk.Agent" -c Release -f net10.0 -r "$rid" --self-contained false -o "$tmp" --nologo -v q
-app="$("$tmp/KochiDeskAgent" --print-install-dir)"
-
-systemd_quote() {
-  printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/%/%%/g')"
-}
-
-xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
-
-if [ "$autostart" = 1 ] && [ "$os" = linux ]; then
-  case "$app$DOTNET_ROOT${XDG_DATA_HOME:-}${XDG_CONFIG_HOME:-}" in
-    *'$'*|*'
-'*) echo 'The install or settings path is unsuitable for systemd autostart.' >&2; exit 1 ;;
-  esac
-  case "$app" in
-    *'"'*|*"'"*|*[\\]*) echo 'The install path is unsuitable for systemd autostart.' >&2; exit 1 ;;
-  esac
-fi
-
-echo "==> Stopping a running agent"
-if [ "$os" = linux ] && command -v systemctl >/dev/null; then systemctl --user stop kochidesk.service 2>/dev/null || true; fi
-if [ "$os" = osx ]; then launchctl unload "$HOME/Library/LaunchAgents/io.github.saadibnainan.kochidesk.agent.plist" 2>/dev/null || true; fi
-pkill -x KochiDeskAgent 2>/dev/null || true
-sleep 0.5
-
-echo "==> Installing to $app"
-mkdir -p "$app"
-cp -R "$tmp/." "$app/"
-chmod +x "$app/KochiDeskAgent"
-if [ "$os" = osx ]; then codesign --force --deep --sign - "$app/KochiDeskAgent" >/dev/null 2>&1 || true; fi # macOS refuses unsigned binaries it has quarantined
-
-if [ "$autostart" = 1 ]; then
-  if [ "$os" = linux ]; then
-    echo "==> Adding a systemd user service (starts at login)"
-    unit="$HOME/.config/systemd/user/kochidesk.service"
-    mkdir -p "$(dirname "$unit")"
-    env_lines=""
-    for name in DOTNET_ROOT XDG_DATA_HOME XDG_CONFIG_HOME; do
-      if [ -n "${!name:-}" ]; then
-        env_lines="${env_lines}Environment=$(systemd_quote "$name=${!name}")
-"
-      fi
-    done
-    cat > "$unit" <<EOF
-[Unit]
-Description=KochiDesk agent (desk panel for an Android phone)
-After=graphical-session.target
-
-[Service]
-ExecStart=$(systemd_quote "$app/KochiDeskAgent")
-Restart=on-failure
-RestartSec=5
-${env_lines}
-
-[Install]
-WantedBy=default.target
-EOF
-    systemctl --user daemon-reload
-    systemctl --user enable --now kochidesk.service
-  else
-    echo "==> Adding a launchd agent (starts at login)"
-    plist="$HOME/Library/LaunchAgents/io.github.saadibnainan.kochidesk.agent.plist"
-    mkdir -p "$(dirname "$plist")"
-    rm -f "$(dirname "$plist")/io.github.saadibnainan.kochidesk.app.plist"   # KochiDesk.app's "Start at Login": this agent replaces it
-    cat > "$plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>Label</key><string>io.github.saadibnainan.kochidesk.agent</string>
-  <key>ProgramArguments</key><array><string>$(xml_escape "$app/KochiDeskAgent")</string></array>
-  <key>EnvironmentVariables</key><dict>
-    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-    <key>DOTNET_ROOT</key><string>$(xml_escape "$DOTNET_ROOT")</string>
-  </dict>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
-</dict></plist>
-EOF
-    launchctl load "$plist"
-  fi
+step "starting the services"
+systemctl --user daemon-reload
+systemctl --user enable kochidesk.service kochidesk-adb.service >/dev/null 2>&1
+if [ -w /dev/uinput ] && python3 -c 'import evdev' 2>/dev/null; then
+  systemctl --user enable --now kochidesk-input.service >/dev/null 2>&1 && ok "trackpad and remote keys (kochidesk-input)"
 else
-  echo "==> Starting the agent"
-  nohup "$app/KochiDeskAgent" >/dev/null 2>&1 &
+  echo "NOTE  the Trackpad and remote arrow keys need a one-time root step (everything else works without it):"
+  echo "        python-evdev:   Arch: sudo pacman -S python-evdev · Debian/Ubuntu: sudo apt install python3-evdev"
+  echo "        /dev/uinput:    echo 'KERNEL==\"uinput\", TAG+=\"uaccess\"' | sudo tee /etc/udev/rules.d/70-kochidesk-uinput.rules"
+  echo "                        sudo udevadm control --reload && sudo udevadm trigger /dev/uinput"
+  echo "        then:           systemctl --user enable --now kochidesk-input"
 fi
+systemctl --user start kochidesk-adb.service
+# the desktop session may already be running: start now as well as at every login
+systemctl --user start kochidesk.service
+for i in $(seq 1 30); do [ -r "${XDG_CONFIG_HOME:-$HOME/.config}/KochiDesk/local-key" ] && "$KD_HOME/bin/kochidesk" api GET /api/info >/dev/null 2>&1 && break; sleep 1; done
+"$KD_HOME/bin/kochidesk" api GET /api/info >/dev/null 2>&1 && ok "agent running on http://127.0.0.1:8775" || fail "the agent did not start — kochidesk logs"
 
-if [ "$apk" = 1 ]; then
-  adb="$(command -v adb || true)"
-  [ -n "$adb" ] || { echo "adb not found (see the top of this script)" >&2; exit 1; }
-  built="$root/android/app/build/outputs/apk/release/app-release.apk"
-  sources="$root/android/app/src"
-  apkfile=""
-  for candidate in "$root"/dist/KochiDesk-*.apk "$built"; do
-    if [ -f "$candidate" ] && { [ -z "$apkfile" ] || [ "$candidate" -nt "$apkfile" ]; }; then
-      apkfile="$candidate"
-    fi
-  done
-  if [ -z "$apkfile" ] || { [ -d "$sources" ] && [ -n "$(find "$sources" -type f -newer "$apkfile" -print -quit)" ]; }; then
-    echo "==> Building the APK (needs the Android SDK)"
-    (cd "$root/android" && chmod +x gradlew && ./gradlew assembleRelease --console=plain -q)
-    apkfile="$built"
-  fi
-  echo "==> Installing $(basename "$apkfile") on the phone"
-  # Bash 3.2 treats an empty array as unset under nounset (the macOS system shell).
-  if [ -n "$serial" ]; then
-    "$adb" -s "$serial" install -r "$apkfile"
-    "$adb" -s "$serial" shell am start -n io.github.saadibnainan.kochidesk/.MainActivity >/dev/null
-  else
-    "$adb" install -r "$apkfile"
-    "$adb" shell am start -n io.github.saadibnainan.kochidesk/.MainActivity >/dev/null
-  fi
+[ "$mode" = none ] && { step "done (computer side). Next: kochidesk doctor"; exit 0; }
+
+phones() { adb devices | awk 'NR>1 && $2=="device" {print $1}'; }
+if [ "$mode" = wifi ]; then
+  step "pairing a phone over Wi-Fi"
+  "$KD_HOME/bin/kochidesk" pair
+elif [ "$mode" = usb ] || [ -z "$(phones)" ]; then
+  step "waiting for a phone on USB"
+  cat <<'EOF'
+On the phone (once):
+  1. Settings › About phone › tap "Build number" 7 times (Developer options appear).
+  2. Settings › Developer options › turn on "USB debugging".
+  3. Plug the phone into this computer with a data cable and accept "Allow USB debugging?" (tick "Always allow").
+EOF
+  for i in $(seq 1 120); do [ -n "$(phones)" ] && break; adb devices | grep -q unauthorized && [ $((i % 10)) = 1 ] && echo "…accept the prompt on the phone"; sleep 2; done
+  [ -n "$(phones)" ] || fail "no phone appeared on USB (check the cable: charge-only cables do not work). Run this again when ready."
 fi
+[ -n "$(phones)" ] || fail "no phone connected"
+ok "phone: $(phones | tr '\n' ' ')"
 
-echo "KochiDesk is running. Settings: http://127.0.0.1:8775"
+step "installing the phone app"
+[ -n "$apk" ] || fail "no APK next to the agent — run scripts/build.sh"
+"$KD_HOME/bin/kochidesk" install-apk "$apk"
+sleep 5
+step "checking"
+"$KD_HOME/bin/kochidesk" doctor || true
+echo
+echo "Done. Open the settings with:  kochidesk settings"

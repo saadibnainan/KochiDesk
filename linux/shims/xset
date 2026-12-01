@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# xset stand-in for the "Screen off" key and the Controls widget's monitor-off. The agent turns the screens off on
+# Linux through `xset dpms force off` (X11 only). This shim is first on the kochidesk service's PATH only, so nothing
+# else on the system sees it, and hands the call to whatever the session understands. Any mouse move or key press
+# wakes the screens again.
+set -u
+real_xset() { local p; p=$(PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/KochiDesk/shims' | paste -sd:) command -v xset) && exec "$p" "$@"; }
+if [ "${1:-}" = "dpms" ] && [ "${2:-}" = "force" ]; then
+  case "${3:-}" in off|standby|suspend) state=off ;; on) state=on ;; *) state= ;; esac
+  if [ -n "$state" ]; then
+    if command -v ryoku-idle >/dev/null; then exec ryoku-idle "output-$state"; fi                       # Ryoku desktop
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null; then
+      # a classic hyprland.conf takes "dpms off"; a Lua config answers that with an error and takes hl.dsp.dpms
+      hyprctl dispatch dpms "$state" 2>&1 | grep -qi error || exit 0
+      exec hyprctl dispatch "hl.dsp.dpms({ action = \"$state\" })"
+    fi
+    if [ -n "${NIRI_SOCKET:-}" ] && [ "$state" = off ]; then exec niri msg action power-off-monitors; fi  # niri
+    if [ "${XDG_SESSION_TYPE:-}" = x11 ]; then real_xset "$@"; fi                                        # X11
+    if command -v busctl >/dev/null && [ "$state" = off ]; then                                          # KDE Plasma
+      busctl --user call org.kde.kglobalaccel /component/org_kde_powerdevil org.kde.kglobalaccel.Component invokeShortcut s "Turn Off Screen" && exit 0
+    fi
+  fi
+fi
+echo "xset (KochiDesk): no way to turn the screens $* on this desktop" >&2
+exit 2

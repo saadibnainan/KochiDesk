@@ -56,4 +56,6 @@ tools/ui-tests/test-results/
 
 *.log
 *.txt
+!android/app/src/main/assets/www/fonts/*.txt
 private-fonts/
+dist/

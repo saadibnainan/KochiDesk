@@ -369,6 +369,31 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     res.Headers["X-Config-Version"] = cfg.Version.ToString();
     return Results.Text(json, "application/json; charset=utf-8");
 });
+app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck deck, ShortcutIconUploads icons, ILogger<Program> log) =>
+{
+    if (req.ContentType?.StartsWith("application/json") != true) return Results.StatusCode(415);
+    using var r = new StreamReader(req.Body);
+    long? expected = long.TryParse(req.Headers["X-Config-Version"], out var v) ? v : null; // scripts may leave it out
+    var body = await r.ReadToEndAsync();
+    if (LanPortCollidesWithLocal(body, Port))
+        return Results.BadRequest(new { error = $"Wi-Fi port cannot be the same as the local port ({Port})" });
+    if (LanKeysShared(body))
+        return Results.BadRequest(new { error = "The Wi-Fi key and the webhook key must be different: make a new key for one of them" });
+    AgentConfig? proposed = null;
+    try { proposed = JsonSerializer.Deserialize<AgentConfig>(body, ConfigStore.ReadOpts); }
+    catch (JsonException) { }
+    string? err;
+    long savedVersion;
+    lock (IconCommit) err = cfg.Save(body, expected, out savedVersion);
+    if (err == ConfigStore.Conflict) return Results.Json(new { error = err }, statusCode: StatusCodes.Status409Conflict);
+    if (err is not null) return Results.BadRequest(new { error = err });
+    deck.StopDisabledControls();
+    deck.ReconcileRadios(waitForGate: true);
+    icons.Cleanup(() => cfg.Get().Shortcuts.Select(s => s.Id)); // drop uploads for shortcuts that got deleted
+    ShortcutIcons.ClearHasIconCache();
+    log.LogInformation("settings saved");
+    return Results.Ok(new { version = savedVersion.ToString(CultureInfo.InvariantCulture) });
+});
 
 
 // Narrow write path for the phone: only the text of a Note widget may be changed.

@@ -1,86 +1,93 @@
 #!/usr/bin/env bash
-# Builds the KochiDesk agent as ready-to-run files from a checkout. Works on macOS and Linux (build.ps1 does the same on Windows).
+# Build KochiDesk locally: the agent and the phone app. Nothing is downloaded except the .NET and Gradle packages the
+# build itself needs.
 #
-#   ./scripts/build.sh                  # for this machine: macOS -> .dmg, Linux -> .tar.gz
-#   ./scripts/build.sh osx-arm64        # one target:  linux-x64 | linux-arm64 | osx-arm64 | osx-x64
-#   ./scripts/build.sh all              # every target buildable here
+#   scripts/build.sh                 Linux agent (x64) + phone app → dist/
+#   scripts/build.sh --release       also the experimental Windows and macOS agents, SHA256SUMS and a shareable zip
+#   scripts/build.sh --private-fonts include fonts from private-fonts/ in the phone app (personal builds only: those
+#                                    fonts may not be shared, so never hand this APK to anyone)
 #
-# Output lands in dist/ (not tracked by git):
-#   osx-*       KochiDesk-<version>-<rid>.dmg    KochiDesk.app + an Applications shortcut (the .dmg itself needs a Mac)
-#   linux-*     KochiDeskAgent-<version>-<rid>.tar.gz    a single executable file; the archive keeps the run bit
-#
-# Every file is self-contained: no .NET runtime is needed to run it. Building needs the .NET 10 SDK (or newer).
-# The .dmg is ad-hoc signed, so a copy downloaded to another Mac is blocked the first time (System Settings > Privacy & Security >
-# Open Anyway; right-click > Open only works up to macOS 14); the
-# official releases come from the GitHub release workflow. The Windows .exe (tray icon, WinForms) can only be built
-# on Windows: run scripts/build.ps1 there.
+# The phone app is signed with the key in $KOCHIDESK_KEY_DIR (default ~/.local/share/kochidesk-build: keystore.p12 +
+# password; made on the first build). Keep that folder: an app signed with another key cannot update this one.
 set -euo pipefail
-
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-proj="$root/agent/KochiDesk.Agent"
+root="$(cd "$(dirname "$0")/.." && pwd)"
 dist="$root/dist"
+proj="$root/agent/KochiDesk.Agent/KochiDesk.Agent.csproj"
+version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$proj" | head -1)"
+keydir="${KOCHIDESK_KEY_DIR:-$HOME/.local/share/kochidesk-build}"
+release=0 private=0
+for a in "$@"; do
+  case "$a" in --release) release=1 ;; --private-fonts) private=1 ;; -h|--help) sed -n 2,12p "$0"; exit 0 ;;
+    *) echo "build.sh: unknown option $a" >&2; exit 2 ;; esac
+done
+need() { command -v "$1" >/dev/null || { echo "build.sh: $1 is needed ($2)" >&2; exit 1; }; }
+need dotnet ".NET 10 SDK with the ASP.NET Core targeting pack; Arch: pacman -S dotnet-sdk aspnet-targeting-pack"
+need keytool "JDK 17; Arch: pacman -S jdk17-openjdk"
+export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk}"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
+[ -d "$ANDROID_HOME" ] || { echo "build.sh: Android SDK not found at $ANDROID_HOME (set ANDROID_HOME)" >&2; exit 1; }
 
-case "$(uname -s)" in
-  Darwin) host=osx ;;
-  Linux) host=linux ;;
-  *) echo "Use scripts/build.ps1 on Windows." >&2; exit 1 ;;
-esac
-case "$(uname -m)" in
-  arm64|aarch64) arch=arm64 ;;
-  *) arch=x64 ;;
-esac
+# ---- signing key (made once, kept outside the repository)
+if [ ! -f "$keydir/keystore.p12" ]; then
+  echo "• making the signing key in $keydir (back this folder up)"
+  mkdir -p "$keydir"; chmod 700 "$keydir"
+  (umask 077; head -c 32 /dev/urandom | base64 | tr -d '/+=\n' | head -c 32 > "$keydir/password")
+  keytool -genkeypair -keystore "$keydir/keystore.p12" -storetype PKCS12 -alias kochidesk -keyalg RSA -keysize 4096 \
+    -validity 36500 -dname "CN=KochiDesk" -storepass "$(cat "$keydir/password")" -keypass "$(cat "$keydir/password")" >/dev/null
+  chmod 600 "$keydir/keystore.p12"
+fi
+export KOCHIDESK_STORE_FILE="$keydir/keystore.p12" KOCHIDESK_KEY_ALIAS=kochidesk
+KOCHIDESK_STORE_PASSWORD="$(cat "$keydir/password")"; export KOCHIDESK_STORE_PASSWORD KOCHIDESK_KEY_PASSWORD="$KOCHIDESK_STORE_PASSWORD"
 
-command -v dotnet >/dev/null || { echo "The .NET SDK is missing: https://dotnet.microsoft.com/download" >&2; exit 1; }
+rm -rf "$dist"; mkdir -p "$dist"
 
-version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$proj/KochiDesk.Agent.csproj" | head -n1)"
-[ -n "$version" ] || { echo "Could not read the version from KochiDesk.Agent.csproj" >&2; exit 1; }
+# ---- phone app
+fonts="$root/android/app/src/main/assets/www/fonts"
+added=()
+cleanup() { local f; for f in "${added[@]:-}"; do if [ -n "$f" ]; then rm -f "$f"; fi; done; return 0; }
+trap cleanup EXIT
+if [ "$private" = 1 ]; then
+  for f in "$root"/private-fonts/*; do [ -e "$f" ] || continue; [ -e "$fonts/$(basename "$f")" ] && continue; cp "$f" "$fonts/"; added+=("$fonts/$(basename "$f")"); done
+  echo "• personal build: ${#added[@]} private font(s) included — do not share this APK"
+fi
+echo "• phone app $version"
+(cd "$root/android" && ./gradlew -q --no-daemon assembleRelease)
+apk="$dist/KochiDesk-$version.apk"
+cp "$root/android/app/build/outputs/apk/release/app-release.apk" "$apk"
+cleanup; added=()
 
-target="${1:-$host-$arch}"
-if [ "$target" = all ]; then targets="linux-x64 linux-arm64 osx-arm64 osx-x64"; else targets="$target"; fi
-
-# a .dmg needs hdiutil, which only exists on macOS: say so now instead of publishing a build that is then thrown away
-if ! command -v hdiutil >/dev/null; then
-  case "$target" in
-    osx-*) echo "A macOS .dmg can only be built on a Mac (hdiutil). Take the .dmg or the zip from a release instead." >&2; exit 1 ;;
-    all) targets="linux-x64 linux-arm64"; echo "Skipping the macOS targets: a .dmg can only be built on a Mac." >&2 ;;
-  esac
+# ---- agent
+publish() { # publish <rid>
+  local rid="$1" out="$dist/agent-$1"
+  echo "• agent $version ($rid)"
+  dotnet publish "$proj" -c Release -f net10.0 -r "$rid" --self-contained true -p:PublishSingleFile=true \
+    -o "$out" --nologo -v q --disable-build-servers >/dev/null
+  rm -f "$out"/*.pdb
+  cp "$apk" "$out/"
+}
+publish linux-x64
+if [ "$release" = 1 ]; then
+  publish linux-arm64; publish win-x64; publish osx-arm64; publish osx-x64
+  for d in "$dist"/agent-win-x64 "$dist"/agent-osx-*; do
+    printf 'EXPERIMENTAL: built on Linux, not tested on this system. See docs/OTHER-SYSTEMS.md.\n' > "$d/EXPERIMENTAL.txt"
+  done
 fi
 
-mkdir -p "$dist"
-work="$(mktemp -d "${TMPDIR:-/tmp}/kochidesk-build.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
+# ---- fingerprint of the signing certificate (published in the docs so a copy can be checked)
+fp=$(keytool -list -keystore "$keydir/keystore.p12" -storepass "$KOCHIDESK_STORE_PASSWORD" -alias kochidesk -v 2>/dev/null \
+  | awk -F': ' '/SHA256:/ {print $2; exit}')
+echo "$fp" > "$dist/SIGNING-CERT-SHA256.txt"
 
-publish() { # publish <rid> <out dir>
-  local rid="$1" out="$2"
-  # Same switches as .github/workflows/release.yml: self-contained, one file, native libraries kept loose.
-  dotnet publish "$proj" -c Release -f net10.0 -r "$rid" --self-contained true -p:PublishSingleFile=true \
-    -o "$out" --nologo -v q --disable-build-servers
-}
-
-make_dmg() { # make_dmg <rid> <published dir>
-  local rid="$1" out="$2" app="$work/KochiDesk-$1.app" dmg="$dist/KochiDesk-$version-$1.dmg"
-  "$root/tools/make-macos-dmg.sh" app "$out" "$version" "$app"
-  # Ad hoc signing makes macOS accept the unsigned binary. Releases sign with KochiDesk's own certificate instead
-  # (.github/actions/sign-macos-agent), so a copy built here has a different identity from a release and has to be allowed again.
-  codesign --force --deep --sign - --identifier io.github.saadibnainan.kochidesk.agent "$app" >/dev/null 2>&1
-  "$root/tools/make-macos-dmg.sh" dmg "$app" "$version" "$dmg"
-  echo "  $dmg"
-}
-
-for rid in $targets; do
-  case "$rid" in
-    linux-x64|linux-arm64|osx-arm64|osx-x64) ;;
-    win-x64) echo "The Windows .exe has to be built on Windows: run scripts\\build.ps1 there, or take it from a GitHub release." >&2; exit 1 ;;
-    *) echo "Unknown target '$rid' (linux-x64, linux-arm64, osx-arm64, osx-x64, all)" >&2; exit 1 ;;
-  esac
-  echo "==> KochiDesk agent $version for $rid"
-  out="$work/out-$rid"
-  publish "$rid" "$out"
-  case "$rid" in
-    osx-*) make_dmg "$rid" "$out" ;;
-    linux-*)
-      chmod +x "$out/KochiDeskAgent"
-      tar -C "$out" -czf "$dist/KochiDeskAgent-$version-$rid.tar.gz" .
-      echo "  $dist/KochiDeskAgent-$version-$rid.tar.gz" ;;
-  esac
-done
+if [ "$release" = 1 ]; then
+  [ "$private" = 0 ] || { echo "build.sh: a --release bundle is for sharing; build it without --private-fonts" >&2; exit 1; }
+  echo "• shareable bundle"
+  bundle="$dist/KochiDesk-$version"
+  mkdir -p "$bundle"
+  cp -r "$dist"/agent-* "$apk" "$dist/SIGNING-CERT-SHA256.txt" "$bundle/"
+  cp -r "$root/linux" "$root/docs" "$root/scripts" "$root/README.md" "$root/AGENTS.md" "$root/SECURITY.md" "$root/LICENSE" "$root/NOTICE" "$bundle/"
+  (cd "$bundle" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+  (cd "$dist" && zip -qr "KochiDesk-$version.zip" "KochiDesk-$version")
+  (cd "$dist" && sha256sum "KochiDesk-$version.zip" > "KochiDesk-$version.zip.sha256")
+fi
+echo "done → $dist"
+ls -1 "$dist"

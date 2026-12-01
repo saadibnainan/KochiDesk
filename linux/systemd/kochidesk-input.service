@@ -1,0 +1,13 @@
+[Unit]
+Description=KochiDesk input: virtual trackpad and keyboard for the phone's Trackpad and Remote keyboard
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/share/KochiDesk/bin/kochidesk-input
+ExecStopPost=/usr/bin/rm -f %t/kochidesk-input.fifo
+Restart=always
+RestartSec=1
+NoNewPrivileges=true
+
+[Install]
+WantedBy=graphical-session.target
