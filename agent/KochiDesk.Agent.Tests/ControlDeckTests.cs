@@ -87,7 +87,7 @@ public sealed class ControlDeckTests
         {
             var cfgPath = Path.Combine(dir, "config.json");
             File.WriteAllText(cfgPath, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-a", "label": "A", "kind": "radio", "target": "https://example.com/a.mp3", "value": 80 },
@@ -133,7 +133,7 @@ public sealed class ControlDeckTests
         {
             var cfgPath = Path.Combine(dir, "config.json");
             File.WriteAllText(cfgPath, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-fenomen", "label": "Radyo Fenomen", "kind": "radio", "target": "https://live.radyofenomen.com/fenomen/128/icecast.audio", "value": 80 },
@@ -308,7 +308,7 @@ public sealed class ControlDeckTests
         {
             var cfgPath = Path.Combine(dir, "config.json");
             File.WriteAllText(cfgPath, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-fenomen", "label": "Radyo Fenomen", "kind": "radio", "target": "https://live.radyofenomen.com/fenomen/128/icecast.audio", "value": 80 }
@@ -363,7 +363,7 @@ public sealed class ControlDeckTests
         {
             var cfgPath = Path.Combine(dir, "config.json");
             File.WriteAllText(cfgPath, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-1", "label": "Radyo Fenomen", "kind": "radio", "target": "https://example.com/fenomen.mp3", "value": 80 },
@@ -389,7 +389,7 @@ public sealed class ControlDeckTests
 
             // Removing the playing radio from saved settings stops native playback and clears EffectiveMedia
             Assert.Null(store.Save("""
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-2", "label": "Kafa Radyo", "kind": "radio", "target": "https://example.com/kafa.mp3", "value": 75 }
@@ -416,7 +416,7 @@ public sealed class ControlDeckTests
         {
             var cfgPath = Path.Combine(dir, "config.json");
             File.WriteAllText(cfgPath, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-1", "label": "Radyo Fenomen", "kind": "radio", "target": "https://example.com/fenomen.mp3", "value": 80 }
@@ -468,7 +468,7 @@ public sealed class ControlDeckTests
         {
             var cfgPath = Path.Combine(dir, "config.json");
             File.WriteAllText(cfgPath, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-1", "label": "Radyo Fenomen", "kind": "radio", "target": "https://example.com/fenomen.mp3", "value": 80 }
@@ -518,7 +518,7 @@ public sealed class ControlDeckTests
         {
             var cfgPath = Path.Combine(dir, "config.json");
             File.WriteAllText(cfgPath, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-1", "label": "Radyo Fenomen", "kind": "radio", "target": "https://example.com/fenomen.mp3", "value": 80 }
@@ -577,13 +577,13 @@ public sealed class ControlDeckTests
         {
             // 1. StopDisabledControls alone clears both native playback and EffectiveMedia state.
             var cfgA = Path.Combine(dir, "a.json");
-            File.WriteAllText(cfgA, """{"controls":{"actions":[{"id":"r-1","label":"S1","kind":"radio","target":"https://example.com/1.mp3","value":80}]}}""");
+            File.WriteAllText(cfgA, """{"internet":{"radio":true},"controls":{"actions":[{"id":"r-1","label":"S1","kind":"radio","target":"https://example.com/1.mp3","value":80}]}}""");
             var storeA = new ConfigStore(cfgA);
             var nativeA = new FakeRadioDeckNative();
             using (var deckA = new ControlDeck(storeA, nativeA, NullLogger<ControlDeck>.Instance))
             {
                 Assert.True((await deckA.Act("action", "r-1", "", null, null, null, default)).Ok);
-                Assert.Null(storeA.Save("""{"controls":{"actions":[{"id":"r-1","label":"S1","kind":"radio","target":"https://example.com/1.mp3","value":80,"enabled":false}]}}"""));
+                Assert.Null(storeA.Save("""{"internet":{"radio":true},"controls":{"actions":[{"id":"r-1","label":"S1","kind":"radio","target":"https://example.com/1.mp3","value":80,"enabled":false}]}}"""));
                 deckA.StopDisabledControls();
                 Assert.Empty(nativeA.PlayingRadios);
                 Assert.Null(deckA.EffectiveMedia(null));
@@ -592,7 +592,7 @@ public sealed class ControlDeckTests
             // 2. Queued behind _focusGate when disabled in settings -> rejected after gate releases.
             var cfgB = Path.Combine(dir, "b.json");
             File.WriteAllText(cfgB, """
-                {
+                {"internet":{"radio":true},
                   "controls": {
                     "actions": [
                       { "id": "r-1", "label": "S1", "kind": "radio", "target": "https://example.com/1.mp3", "value": 80 },
@@ -617,7 +617,7 @@ public sealed class ControlDeckTests
                 await pauseEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 var t2 = deckB.Act("action", "r-2", "", null, null, null, default);
                 Assert.Null(storeB.Save("""
-                    {
+                    {"internet":{"radio":true},
                       "controls": {
                         "actions": [
                           { "id": "r-1", "label": "S1", "kind": "radio", "target": "https://example.com/1.mp3", "value": 80 },
@@ -639,7 +639,7 @@ public sealed class ControlDeckTests
 
             // 3. Disabled while _native.Play is mid-open inside _radioGate -> stopped before committing active state.
             var cfgC = Path.Combine(dir, "c.json");
-            File.WriteAllText(cfgC, """{"controls":{"actions":[{"id":"r-3","label":"S3","kind":"radio","target":"https://example.com/3.mp3","value":80}]}}""");
+            File.WriteAllText(cfgC, """{"internet":{"radio":true},"controls":{"actions":[{"id":"r-3","label":"S3","kind":"radio","target":"https://example.com/3.mp3","value":80}]}}""");
             var storeC = new ConfigStore(cfgC);
             var nativeC = new FakeRadioDeckNative();
             using var blockPlay = new ManualResetEventSlim(false);
@@ -652,7 +652,7 @@ public sealed class ControlDeckTests
                 try
                 {
                     Assert.True(nativeC.PlayEnteredGate.Wait(TimeSpan.FromSeconds(5)));
-                    Assert.Null(storeC.Save("""{"controls":{"actions":[{"id":"r-3","label":"S3","kind":"radio","target":"https://example.com/3.mp3","value":80,"enabled":false}]}}"""));
+                    Assert.Null(storeC.Save("""{"internet":{"radio":true},"controls":{"actions":[{"id":"r-3","label":"S3","kind":"radio","target":"https://example.com/3.mp3","value":80,"enabled":false}]}}"""));
                 }
                 finally
                 {

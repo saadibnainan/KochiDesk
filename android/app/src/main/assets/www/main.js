@@ -677,6 +677,8 @@ const weatherKey = () => { const { lat, lon } = cfg.weather || DEFAULT_CFG.weath
 const wxModel = () => (/^[a-z0-9_]{1,40}$/.test(cfg.weather?.model || '') ? cfg.weather.model : '');
 export async function loadWeather(force = false) {
   const { lat, lon, unit } = cfg.weather || DEFAULT_CFG.weather;
+  // weather comes from the internet (Open-Meteo): only after Settings › Internet turns it on; false shows "unavailable"
+  if (!PREVIEW && cfg.internet?.weather !== true) { if (D.weather !== false) { D.weather = false; emit('weather'); } return; }
   const key = weatherKey();
   const cached = store.get('wx', null);
   // a new place starts from its own cache or from "Loading…", never from the previous place's forecast

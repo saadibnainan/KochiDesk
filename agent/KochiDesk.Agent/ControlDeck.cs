@@ -524,6 +524,7 @@ public sealed partial class ControlDeck : BackgroundService
                 else _native.Play(action.Id, action.Target, action.Device, Math.Clamp(action.Value, 0, 100));
                 return new(true);
             case "radio":
+                if (!_config.Get().Internet.Radio && op != "stop") return new(false, "Internet radio is off (Settings › Internet)");
                 return await RunWithMediaFocusAsync(async token =>
                 {
                     // a tap on a playing station card stops it ("toggle"); a profile ("") always starts it

@@ -578,6 +578,18 @@ nav a.on::before { color: var(--accent); }
       <div class="card" id="controlSettings"></div>
       <p class="lead" data-i18n="s.general.lead">Weather, night mode, display behaviour and the phone connection.</p>
 
+      <div class="card" id="internetCard">
+        <h3>Internet</h3>
+        <p class="hint" style="margin:0 0 12px">KochiDesk works offline: the phone and this computer talk over USB or your own Wi-Fi only.
+          These features need the internet and stay off until you turn them on.</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="internet.weather" aria-labelledby="netWeatherLabel"><span></span></label>
+          <span id="netWeatherLabel"><b>Weather</b> · the phone asks <code>api.open-meteo.com</code> for the forecast and air quality at the location below</span></div>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="internet.aiUsage" aria-labelledby="netAiLabel"><span></span></label>
+          <span id="netAiLabel"><b>AI usage</b> · this computer asks Anthropic (<code>api.anthropic.com</code>), and Codex, Grok, Cursor or Antigravity when you use them, for your plan limits</span></div>
+        <div class="row"><label class="switch"><input type="checkbox" data-bind="internet.radio" aria-labelledby="netRadioLabel"><span></span></label>
+          <span id="netRadioLabel"><b>Internet radio</b> · stations stream from their own servers; the station directory and logos come from <code>radio-browser.info</code></span></div>
+      </div>
+
       <div class="card">
         <h3 data-i18n="s.weather.title">Weather</h3>
         <div class="field">
@@ -3582,6 +3594,7 @@ function bindForm() {
 
 function bindCodexBar() {
   cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
+  cfg.internet = { weather: false, aiUsage: false, radio: false, ...cfg.internet };
   if (cfg.codexBar.rotate === undefined) cfg.codexBar.rotate = true;
   const provs = Array.isArray(cfg.codexBar.providers) ? cfg.codexBar.providers : ['claude', 'codex', 'antigravity', 'grok'];
   ['claude', 'codex', 'antigravity', 'grok'].forEach((id) => {
@@ -3719,7 +3732,8 @@ function fillDefaults() {
   cfg.libreHardwareMonitorPort ??= 8085;
   cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.lan ??= { enabled: false, port: 8776 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
   cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
-  for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
+  cfg.internet = { weather: false, aiUsage: false, radio: false, ...cfg.internet };
+  for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: false, openOnConnect: true,
     showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
   cfg.workBuddy = { sessions: false, phoneApprovals: false, onlyWhenAway: false, timeoutSec: 90, ...cfg.workBuddy };

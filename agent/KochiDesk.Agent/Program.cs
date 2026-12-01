@@ -219,6 +219,19 @@ var gate = new RequestGate(Port, SameOrigins, usb, activeLanPort, configStore,
 app.UseWebSockets();
 app.UseRouting();
 app.Use(gate.InvokeAsync);
+// Internet radio is off until Settings › Internet turns it on: the directory and the station logos live on the internet.
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path;
+    if ((path.StartsWithSegments("/api/controls/radio-directory") || path.StartsWithSegments("/api/controls/radio-logo"))
+        && !configStore.Get().Internet.Radio)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await ctx.Response.WriteAsJsonAsync(new { ok = false, error = "Internet radio is off (Settings › Internet)" });
+        return;
+    }
+    await next(ctx);
+});
 
 app.Map("/api/trackpad", TrackpadHandler.HandleEndpoint);
 

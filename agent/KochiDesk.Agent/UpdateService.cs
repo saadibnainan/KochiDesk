@@ -127,8 +127,10 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     {
         try
         {
-            _state = "checking";
             var repo = cfg.Get().Updates.Repo;
+            // KochiDesk has no update server: new versions are built locally (kochidesk build) and installed from there
+            if (string.IsNullOrWhiteSpace(repo)) { _state = "local builds only"; _latest = null; return; }
+            _state = "checking";
             using var doc = JsonDocument.Parse(await ApiStringAsync($"https://api.github.com/repos/{repo}/releases/latest", ct));
             var r = doc.RootElement;
             foreach (var a in r.GetProperty("assets").EnumerateArray())
