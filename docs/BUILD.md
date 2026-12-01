@@ -1,7 +1,7 @@
 # Building from source
 
 Needs: **.NET 10 SDK** with the ASP.NET Core targeting pack, **JDK 17**, the **Android SDK** (platform 36, build-tools),
-and `zip` for bundles. On Arch/CachyOS: `sudo pacman -S dotnet-sdk aspnet-targeting-pack aspnet-runtime jdk17-openjdk zip`
+and `zip` for bundles. On Arch/CachyOS: `sudo pacman -S dotnet-sdk aspnet-targeting-pack aspnet-runtime jdk17-openjdk`
 and the Android command-line tools (or Android Studio) with `ANDROID_HOME` set (default `~/Android/Sdk`).
 
 ```sh
