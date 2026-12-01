@@ -30,5 +30,6 @@ reach what, so you can decide whether the setup fits you.
 
 ## Reporting a problem
 
-This is a personal project without a public tracker. If you got KochiDesk from its author and find a security problem,
-tell them directly and privately; do not post details publicly before it is fixed.
+Please report security problems privately through GitHub: **Security › Report a vulnerability** on
+[the repository](https://github.com/saadibnainan/KochiDesk/security/advisories/new). Do not open a public issue for
+them. You will get an answer as soon as possible; a fix is released before details are made public.

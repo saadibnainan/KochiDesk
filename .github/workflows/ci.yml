@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agent:
+    name: Agent (build + tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test agent/KochiDesk.Agent.Tests --configuration Release
+
+  static:
+    name: Panel scripts and shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript syntax
+        run: |
+          for f in android/app/src/main/assets/www/*.js android/app/src/main/assets/www/widgets/*.js; do
+            node --check "$f"
+          done
+      - name: Shell syntax
+        run: |
+          for f in scripts/*.sh linux/bin/kochidesk linux/bin/kochidesk-adb-reconnect linux/bin/kochidesk-key linux/hyprland/* linux/shims/*; do
+            if head -1 "$f" | grep -q bash; then bash -n "$f"; fi
+          done
+      - name: Python syntax
+        run: python3 -m py_compile linux/bin/kochidesk-input tools/*.py

@@ -3,7 +3,7 @@ Copyright (c) 2026 Saad Ibn Ainan
 
 KochiDesk is a fork of PhoneBox (https://github.com/ersinkoc/phonebox) by Ersin KOÇ, released under the MIT licence.
 The desk-panel idea, the agent and app architecture and most of the code come from PhoneBox; KochiDesk is an
-independent, local-only fork and is not affiliated with or endorsed by the PhoneBox project.
+independent fork that runs fully locally and is not affiliated with or endorsed by the PhoneBox project.
 
 Bundled third-party material:
 - Inter (fonts/InterVariable.woff2) by Rasmus Andersson, SIL Open Font License 1.1 (fonts/Inter-LICENSE.txt)

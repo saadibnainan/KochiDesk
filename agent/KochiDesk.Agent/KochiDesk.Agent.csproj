@@ -13,7 +13,7 @@
     <Product>KochiDesk</Product>
     <Company>KochiDesk</Company>
     <Description>KochiDesk desktop agent: feeds the KochiDesk Android desk panel over USB or Wi-Fi.</Description>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 

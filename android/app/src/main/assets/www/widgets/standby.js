@@ -1,9 +1,9 @@
 // StandBy : an iOS StandBy-style full-screen clock.
 // Faces: "playful" (big rounded digits overlapping in two tones) and "tall" (condensed digits with a side column:
 // day + date, temperature, Claude session quota). Swipe up/down on the clock to change face (remembered per widget).
-// Focus: a pomodoro (25/5/15 × 4, trackMe's defaults and phase rules). Tap the Focus pill to start; while it runs the
+// Focus: a pomodoro (25/5/15 × 4 with a long break after every fourth block). Tap the Focus pill to start; while it runs the
 // big digits count down, a tap pauses/resumes and a long press stops it. Under the clock one line of motivation in
-// trackMe's wording and tone (options.tone: brutal | honest | encouraging), about blocks done today vs options.goal.
+// a chosen tone (options.tone: brutal | honest | encouraging), about blocks done today vs options.goal.
 // Colours: hold the clock for the editor (swipe ← → colour, ↑ ↓ face, or tap a swatch); options.color sets the default.
 // While something plays on the computer the clock glides left and a frosted media panel (30 % wide) slides in on the
 // right; it leaves again after playback has been stopped for a short while.
@@ -108,11 +108,11 @@ export function applyFont(id = fontNow()) {
 applyFont();
 const MEDIA_LINGER_MS = 20000; // paused/stopped media keeps its place this long (track changes, short pauses)
 const MIN = 60_000;
-const MAX_RUN_MS = 12 * 3_600_000; // a focus run ends after 12 h, like trackMe's (lib/timer/elapsed.ts)
+const MAX_RUN_MS = 12 * 3_600_000; // a focus run left running ends after 12 h
 // writes only when the text changed: an equal write still replaces the text node and costs the panel a repaint
 const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 
-// ---------------------------------------------------------------- pomodoro (as trackMe lib/timer/pomodoro.ts)
+// ---------------------------------------------------------------- pomodoro
 // Phase i: even = work block i/2; odd = the break after it, long after every `cycles`-th work block.
 const kindOf = (i, cycles) => (i % 2 === 0 ? 'work' : ((i - 1) / 2 + 1) % cycles === 0 ? 'long_break' : 'short_break');
 const lengthOf = (kind, c) => (kind === 'work' ? c.workMin : kind === 'short_break' ? c.shortMin : c.longMin) * MIN;
@@ -125,7 +125,7 @@ function durWords(ms) {
   return `${Math.floor(hrs / 24)} days`;
 }
 
-// trackMe lib/accountability/reality.ts + pushes.ts, scoped to what the panel knows: blocks done here and today's
+// accountability lines, scoped to what the panel knows: blocks done here and today's
 // goal. Copy is about what was done, never about the person. Several lines per state; the line changes every 5 min.
 function motive(tone, s) {
   const slot = Math.floor(Date.now() / 300_000);
@@ -161,7 +161,7 @@ function motive(tone, s) {
       encouraging: `It's been ${idle}. A short session today restarts the habit.`,
     });
   }
-  // the evening check (trackMe pushes.ts): late, nothing or too little done
+  // the evening check: late, nothing or too little done
   const late = new Date().getHours() >= 21;
   if (late && left > 0) return pick({
     brutal: s.today === 0
@@ -383,7 +383,7 @@ W.standby = {
       // finish every phase that has ended (the panel may have been off for a while)
       let p = phaseNow();
       let rang = false;
-      // a run is capped at 12 h (trackMe's rule): a session left running counts only the blocks that ended before that
+      // a run is capped at 12 h: a session left running counts only the blocks that ended before that
       const cap = pomo ? (pomo.runStart ?? pomo.phaseStart) + MAX_RUN_MS : 0;
       while (pomo && !pomo.pausedAt && p && p.left <= 0 && pomo.phaseStart + p.len <= cap) {
         if (p.kind === 'work') { rollDay(); log.today += 1; log.lastEnd = pomo.phaseStart + p.len; saveLog(); }
