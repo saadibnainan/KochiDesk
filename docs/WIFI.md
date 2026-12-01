@@ -25,6 +25,6 @@ adb is gone:
 2. Allow it through the firewall for your local network only, e.g. with ufw:
    `sudo ufw allow from 192.168.0.0/16 to any port 8776 proto tcp`.
 3. Scan the QR code with the phone's camera; it opens `kochidesk://pair…` in the app (no web page, no internet).
-   Compare the four-group code on both screens, then confirm.
+   Compare the short check code (like `AB12 CD34`) on both screens, then confirm.
 
 Turn it off again in the same place; Settings › Phones lists paired phones and can revoke them.
