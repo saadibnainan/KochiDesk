@@ -14,8 +14,27 @@ usb_adb_present() {
   done
   return 1
 }
+state=${XDG_STATE_HOME:-$HOME/.local/state}/kochidesk
+mkdir -p "$state"
+tcp_port=${KOCHIDESK_ADB_TCP_PORT:-5555}
+# While the phone is on USB: remember its Wi-Fi address and make adbd also listen on a fixed TCP port (until the phone
+# reboots), so the cable can be pulled and Wi-Fi takes over even when Android has switched Wireless debugging off.
+prepare_wifi() {
+  local serial ip
+  serial=$("$adb" devices | awk 'NR>1 && $2=="device" && $1 !~ /[:.]/ {print $1; exit}')
+  [ -n "$serial" ] || return 0
+  ip=$("$adb" -s "$serial" shell ip -4 addr show wlan0 2>/dev/null | awk '/inet /{sub(/\/.*/,"",$2); print $2; exit}')
+  [ -n "$ip" ] && echo "$ip" > "$state/phone-ip"
+  if [ "$("$adb" -s "$serial" shell getprop service.adb.tcp.port 2>/dev/null | tr -d '\r')" != "$tcp_port" ]; then
+    echo "kochidesk-adb-reconnect: enabling adb over Wi-Fi on $ip:$tcp_port"
+    "$adb" -s "$serial" tcpip "$tcp_port" >/dev/null 2>&1
+    sleep 3
+  fi
+  [ -n "$ip" ] && "$adb" connect "$ip:$tcp_port" >/dev/null 2>&1
+}
 last_restart=0
 while :; do
+  prepare_wifi
   if ! "$adb" devices | awk 'NR>1 && $2=="device"' | grep -q .; then
     # Boot race: if the adb server starts before udev grants access to a phone that is slow to enumerate, it never
     # looks at that phone again. A USB ADB interface with no usable adb device → restart the server (at most once a minute).
@@ -32,6 +51,12 @@ while :; do
     "$adb" mdns services 2>/dev/null | awk '/_adb-tls-connect/ {print $NF}' | sort -u | while read -r addr; do
       "$adb" connect "$addr" >/dev/null 2>&1 && echo "kochidesk-adb-reconnect: connected $addr"
     done
+    # Fallback: the fixed port set up over USB, at the last known Wi-Fi address.
+    if ! "$adb" devices | awk 'NR>1 && $2=="device"' | grep -q . && [ -s "$state/phone-ip" ]; then
+      addr="$(cat "$state/phone-ip"):$tcp_port"
+      "$adb" disconnect "$addr" >/dev/null 2>&1
+      "$adb" connect "$addr" 2>&1 | grep -q '^connected' && echo "kochidesk-adb-reconnect: connected $addr"
+    fi
   fi
   sleep 15
 done
