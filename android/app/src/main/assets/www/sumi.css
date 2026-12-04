@@ -222,10 +222,10 @@ input[type=range] { accent-color: var(--ink); }
 .sbx[data-face="sumi"] .sbx-media { row-gap: 14px !important; gap: 14px !important; }
 .sbx[data-face="sumi"] .sbx-media .m-artist { margin-top: -4px !important; }
 /* the Sumi face keeps its own type whatever the StandBy font picker says (that picker styles the other faces) */
-.sbx[data-face="sumi"] .sbs-time, .sbx[data-face="sumi"] .sbx-media .m-title { font-family: var(--f-display) !important; }
-.sbx[data-face="sumi"] :is(.sbs-side, .sbx-tag, .sbx-date, .sbx-lbl, .sbx-media .m-app, .sbx-media .times, .sbx-media .play) { font-family: var(--f-mono) !important; }
-.sbx[data-face="sumi"] .sbx-focus::before, .sbx[data-face="sumi"] .sbx-wx::before { font-family: var(--f-mono) !important; }
-.sbx[data-face="sumi"] :is(.sbx-focus, .sbx-wx, .sbx-ai, .sbx-media .m-artist) { font-family: var(--f-ui) !important; }
+.sbx[data-face="sumi"]:not(#_) .sbs-time, .sbx[data-face="sumi"]:not(#_) .sbx-media .m-title { font-family: var(--f-display) !important; }
+.sbx[data-face="sumi"]:not(#_) :is(.sbs-side, .sbx-tag, .sbx-date, .sbx-lbl, .sbx-media .m-app, .sbx-media .times, .sbx-media .play) { font-family: var(--f-mono) !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-focus::before, .sbx[data-face="sumi"]:not(#_) .sbx-wx::before { font-family: var(--f-mono) !important; }
+.sbx[data-face="sumi"]:not(#_) :is(.sbx-focus, .sbx-wx, .sbx-ai, .sbx-media .m-artist) { font-family: var(--f-ui) !important; }
 #dots.pagebar:not(.pb-vertical) .dot .dot-nm { font-family: var(--f-mono) !important; }
 /* volume: its own line under the transport, a hairline slider with the mute key and a mono level */
 .sbx[data-face="sumi"] .sbx-media .m-controls { flex-wrap: wrap !important; row-gap: 14px; }
@@ -233,3 +233,6 @@ input[type=range] { accent-color: var(--ink); }
 .sbx[data-face="sumi"] .sbx-media .vol .ic { width: 28px !important; height: 28px !important; min-height: 0; border: 0 !important; color: var(--sm-mute); }
 .sbx[data-face="sumi"] .sbx-media .vol input[type=range] { flex: 1; accent-color: var(--sm-bone); height: 14px; }
 .sbx[data-face="sumi"] .sbx-media .vol :is(.vol-val, span) { font: 400 max(2.2cqh, 9px)/1 var(--f-mono) !important; color: var(--sm-mute); min-width: 3ch; text-align: end; }
+
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-controls { height: auto !important; max-height: none !important; overflow: visible !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media { top: 0 !important; bottom: 0 !important; height: auto !important; }
