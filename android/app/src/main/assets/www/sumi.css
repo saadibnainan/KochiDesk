@@ -559,3 +559,53 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 .vu-reset { font: 400 11px var(--f-mono); color: var(--ink-dim); }
 @media (prefers-reduced-motion: reduce) { .vu-needle { transition: none; } }
 .vu-num.vu-red { stroke: none; }
+
+/* ===== Sessions · System, after the mockup's System frame: hairline cells, // mono labels, Fraunces values,
+   thin ink bars, plain process rows (no letter tiles, no colour per widget) ===== */
+:is(.w-stat, .w-sessions, .w-github, .w-processes) { --sx-line: var(--line-1); }
+.w-stat .t-label, .s-label, .gh-sec, .p-head .s-label { font: 500 10.5px/1 var(--f-mono) !important; letter-spacing: .16em !important;
+  text-transform: uppercase; color: var(--ink-faint) !important; }
+.w-stat .t-label::before, .s-label::before { content: "// "; opacity: .7; }
+.w-stat .t-val b { font: 400 clamp(26px, 34cqh, 56px)/1 var(--f-display) !important; letter-spacing: -.02em; color: var(--ink) !important; }
+.w-stat .t-val small { font: 400 12px var(--f-mono) !important; color: var(--ink-dim) !important; }
+.w-stat .t-sub { font: 400 11px/1.3 var(--f-mono) !important; color: var(--ink-dim) !important; }
+.w-stat canvas { opacity: .35; filter: grayscale(1); }
+.w-stat .t-bar { height: 2px; margin: 8px 0 6px; background: rgba(var(--ink-rgb), .12); border-radius: 0; overflow: hidden; }
+.w-stat .t-bar-fill { height: 100%; background: var(--ink); transition: width var(--t-page) var(--ease); }
+/* processes: name · bar · percent rows on hairlines */
+.w-processes .proc { background: transparent !important; border: 0 !important; border-bottom: var(--hair) solid var(--line-soft) !important;
+  border-radius: 0 !important; padding: 8px 2px !important; box-shadow: none !important; }
+.w-processes .proc:last-child { border-bottom: 0 !important; }
+.w-processes .p-ico { display: none !important; }
+.w-processes .p-t { font: 400 14px var(--f-ui) !important; color: var(--ink) !important; }
+.w-processes .p-count, .procs .p-lock { font: 400 11px var(--f-mono) !important; color: var(--ink-faint) !important; }
+.w-processes .p-bar { height: 2px !important; background: rgba(var(--ink-rgb), .08) !important; border-radius: 0 !important; }
+.w-processes .p-bar i { background: rgba(var(--ink-rgb), .55) !important; border-radius: 0 !important; }
+.w-processes .p-nums b { font: 400 13px var(--f-mono) !important; color: var(--ink) !important; }
+.w-processes .p-nums small { font: 400 11px var(--f-mono) !important; color: var(--ink-dim) !important; }
+.w-processes .p-sum { font: 400 11px var(--f-mono) !important; color: var(--ink-dim) !important; }
+.w-processes .seg, .procs [role=tablist] { border-radius: var(--r-panel) !important; background: transparent !important; border: var(--hair) solid var(--line-1); }
+.w-processes .seg button.on, .w-processes [role=tab][aria-selected=true] { background: var(--ink) !important; color: var(--paper) !important; }
+/* sessions: plain rows, status in mono */
+.session-cell { background: transparent !important; border: 0 !important; border-bottom: var(--hair) solid var(--line-soft) !important; border-radius: 0 !important; padding: 10px 2px !important; }
+.session-grid { gap: 0 !important; }
+.session-cell strong, .session-cell .nm { font: 500 14px var(--f-ui) !important; color: var(--ink) !important; }
+.session-cell .st, .session-cell .ds, .sess-meta { font: 400 11px var(--f-mono) !important; letter-spacing: .06em; color: var(--ink-dim) !important; }
+.w-sum { font: 400 11px var(--f-mono) !important; color: var(--ink-dim) !important; }
+/* github */
+.gh-pr { font: 400 13px var(--f-ui) !important; color: var(--ink) !important; border-bottom: var(--hair) solid var(--line-soft); padding: 7px 0 !important; }
+.gh-pr :is(svg, .ok) { color: var(--ink-dim) !important; }
+.w-processes .p-grid { grid-template-columns: 1fr !important; gap: 0 !important; }
+.w-processes .proc { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.sess { background: transparent !important; border: 0 !important; border-bottom: var(--hair) solid var(--line-soft) !important; border-radius: 0 !important; padding: 10px 2px !important; width: 100%; }
+.sess .nm { font: 500 14px var(--f-ui) !important; color: var(--ink) !important; }
+.sess :is(.sess-meta, .ds) { font: 400 11px var(--f-mono) !important; letter-spacing: .06em; color: var(--ink-dim) !important; }
+.sess .tl { color: var(--ink-dim) !important; }
+.sess.busy .st { background: var(--accent) !important; }
+.w-stat .t-label { color: var(--ink-faint) !important; }
+.w-processes .p-grid { display: flex !important; flex-direction: column; overflow: hidden; grid-template-rows: none !important; grid-auto-rows: auto !important; }
+.w-processes .proc { flex: none; height: auto !important; min-height: 0 !important; display: flex !important; align-items: center; gap: 12px; }
+.w-processes .p-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.w-processes .p-title { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; overflow: hidden; }
+.w-processes .p-nums { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.w-stat .t-bar { height: 3px; }
