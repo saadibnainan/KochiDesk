@@ -538,6 +538,10 @@ public class LanTests
     [InlineData("/api/run/terminal", true)]
     [InlineData("/api/apps", true)]
     [InlineData("/api/apps/open", true)]
+    // Desk Control: the phone reads /api/desk and posts /api/desk/{action}; without both the widget stayed empty
+    [InlineData("/api/desk", true)]
+    [InlineData("/api/desk/power", true)]
+    [InlineData("/api/deskfoo", false)]
     [InlineData("/api/feeds", true)]
     [InlineData("/api/feeds/open", true)]
     [InlineData("/api/photos", true)]
