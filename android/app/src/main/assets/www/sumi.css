@@ -701,3 +701,36 @@ html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414,
 .rr .rr-name { font-size: clamp(20px, 7cqh, 40px) !important; margin-top: 6px; }
 /* StandBy Sumi: the Now playing column only while something plays (or the option is on); otherwise it is gone */
 .sbx[data-face="sumi"]:not(.with-media) .sbx-media { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+/* StandBy Sumi with nothing playing: the clock and its row are centred on the whole screen instead of leaving the
+   media column's space empty; when something plays they move back to the left beside the column */
+.sbx[data-face="sumi"]:not(.with-media):not(#_) .sbs { left: 0 !important; right: 0 !important; justify-content: center !important; }
+.sbx[data-face="sumi"]:not(.with-media):not(#_) .sbx-row { left: 0 !important; right: 0 !important; justify-content: center !important; }
+.sbx[data-face="sumi"]:not(.with-media):not(#_) .sbx-phase { left: 50% !important; transform: translateX(-50%); }
+.sbx[data-face="sumi"]:not(#_) :is(.sbs, .sbx-row) { transition: left var(--t-page) var(--ease), right var(--t-page) var(--ease); }
+
+/* ===== StandBy Sumi: media column motion and behaviour (classes set by standby.js syncMedia) ===== */
+@keyframes sm-rise { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes sm-art { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+/* arrival: the column slides in, its parts follow one after another */
+.sbx[data-face="sumi"]:not(#_) .sbx-media { transition: opacity var(--t-page) var(--ease), transform var(--t-page) var(--ease), filter var(--t-page) var(--ease) !important; }
+.sbx[data-face="sumi"].with-media:not(#_) .sbx-media .m-app { animation: sm-rise .45s var(--ease) backwards; }
+.sbx[data-face="sumi"].with-media:not(#_) .sbx-media .art-wrap { animation: sm-art .55s var(--ease) .06s backwards; }
+.sbx[data-face="sumi"].with-media:not(#_) .sbx-media :is(.m-title, .m-artist) { animation: sm-rise .5s var(--ease) .14s backwards; }
+.sbx[data-face="sumi"].with-media:not(#_) .sbx-media :is(.m-progress, .times) { animation: sm-rise .5s var(--ease) .22s backwards; }
+.sbx[data-face="sumi"].with-media:not(#_) .sbx-media :is(.m-controls, .vol, .m-vol) { animation: sm-rise .5s var(--ease) .3s backwards; }
+/* a new track: the artwork and title come in again */
+.sbx[data-face="sumi"].m-new:not(#_) .sbx-media .art-wrap { animation: sm-art .6s var(--ease) backwards; }
+.sbx[data-face="sumi"].m-new:not(#_) .sbx-media :is(.m-title, .m-artist) { animation: sm-rise .55s var(--ease) .08s backwards; }
+/* buttons press down */
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-controls .ic { transition: transform 90ms var(--ease), background var(--t-move) var(--ease); }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-controls .ic:active { transform: scale(.94); }
+/* paused: the column steps back while it lingers */
+.sbx[data-face="sumi"].with-media.m-paused:not(#_) .sbx-media .art-wrap { filter: grayscale(.85) brightness(.6); transition: filter var(--t-page) var(--ease); }
+.sbx[data-face="sumi"].with-media.m-paused:not(#_) .sbx-media :is(.m-title, .m-artist, .m-progress, .times) { opacity: .55; transition: opacity var(--t-page) var(--ease); }
+/* calm: untouched while playing, only the artwork and title stay bright */
+.sbx[data-face="sumi"].m-calm:not(#_) .sbx-media :is(.m-controls, .vol, .m-vol, .m-progress, .times, .m-app) { opacity: .18; transition: opacity 1.2s var(--ease); }
+/* a focus timer leads: the media column becomes a quiet side note */
+.sbx[data-face="sumi"].with-media.m-focus:not(#_) .sbx-media { opacity: .5 !important; filter: saturate(.4) !important; }
+/* night: no glaring artwork in a dark room */
+.sbx[data-face="sumi"].m-night:not(#_) .sbx-media .art-wrap { filter: brightness(.45) saturate(.5); }
+@media (prefers-reduced-motion: reduce) { .sbx[data-face="sumi"] .sbx-media * { animation: none !important; } }

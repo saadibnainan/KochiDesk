@@ -493,10 +493,21 @@ W.standby = {
     stage.addEventListener('pointercancel', () => { y0 = null; clearTimeout(holdTimer); });
 
     // ------------------------------------------------ media
-    let lastPlaying = 0, shown = null;
+    let lastPlaying = 0, shown = null, lastTouch = Date.now(), lastTrack = '';
+    const CALM_MS = 120000; // playing and untouched this long: the column calms down to artwork and title
+    // any touch on StandBy wakes the column at once
+    root.addEventListener('pointerdown', () => { lastTouch = Date.now(); root.classList.remove('m-calm'); }, { capture: true, passive: true });
     const syncMedia = () => {
       const now = Date.now();
       if (media && media.playing) lastPlaying = now;
+      // behaviour rules, as classes the stylesheet animates: paused, calm, a focus timer leading, a new track
+      root.classList.toggle('m-paused', !!media && !media.playing);
+      root.classList.toggle('m-calm', !!media?.playing && now - lastTouch > CALM_MS);
+      root.classList.toggle('m-focus', !!pomo && !pomo.pausedAt);
+      root.classList.toggle('m-night', !!isNight);
+      const track = media ? `${media.app}\n${media.title}` : '';
+      if (track && track !== lastTrack && lastTrack) { root.classList.remove('m-new'); void root.offsetWidth; root.classList.add('m-new'); }
+      lastTrack = track;
       const show = !!media && (media.playing || now - lastPlaying < MEDIA_LINGER_MS) && o.media !== false;
       if (show !== shown) {
         // the hidden panel gets no updates (see update()): bring it up to date before it slides in
