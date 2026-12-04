@@ -287,3 +287,26 @@ input[type=range] { accent-color: var(--ink); }
 .sbx[data-face="sumi"]:not(#_) .sbx-media .m-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media .m-progress { padding-top: 2.6cqh; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media .art-wrap { width: min(24.4cqh, 34vh); height: min(24.4cqh, 34vh); }
+
+/* ===== StandBy Sumi fit: the clock fills its column (width-led, capped by height) and sits centred between the top line
+   and the pill row; the page rail is slimmer ===== */
+.sbx[data-face="sumi"]:not(#_) .sbs { inset: calc(var(--sm-top) + 4cqh) auto calc(var(--sm-bot) + 10cqh) var(--sm-x); height: auto;
+  flex-wrap: wrap; align-content: center; align-items: flex-end; gap: 0 2.2cqw; }
+.sbx[data-face="sumi"]:not(#_) .sbs-time { font-size: min(64cqh, 30cqw); }
+.sbx[data-face="sumi"].with-media:not(#_) .sbs-time { font-size: min(64cqh, 21.5cqw); }
+.sbx[data-face="sumi"]:not(#_) .sbs-side { padding-bottom: 4.5cqh; }
+.sbx[data-face="sumi"]:not(#_) .sbs-sec { font-size: 8cqh; }
+#dots.pagebar:not(.pb-vertical) { height: 34px !important; }
+#dots.pagebar:not(.pb-vertical) .dot { height: 34px !important; }
+#dots.pagebar:not(.pb-vertical) .dot .dot-nm { font-size: 11px !important; }
+#dots.pagebar:not(.pb-vertical)::before { width: 18px !important; height: 18px !important; }
+body.pagebar-docked { --pb-h: 34px; }
+body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-bottom: 0; }
+#dots.pagebar:not(.pb-vertical) .page-all, #dots.pagebar:not(.pb-vertical) .page-pause { min-height: 34px !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-alt { position: absolute !important; inset: 0 !important; height: auto !important; width: auto !important; transform: none !important; }
+.sbx[data-face="sumi"].with-media:not(#_) .sbs-time { font-size: min(64cqh, 23.5cqw); }
+.sbx[data-face="sumi"]:not(#_) .sbx-main { position: static !important; transform: none !important; filter: none !important; }
+.sbx[data-face="sumi"]:not(#_) { --sm-bot: 7.5cqh; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .art-wrap { width: min(36cqh, 20cqw) !important; height: min(36cqh, 20cqw) !important; max-width: none !important; max-height: none !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-stage { inset: 0 !important; transform: none !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media { max-height: none !important; height: auto !important; }
