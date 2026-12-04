@@ -28,7 +28,7 @@ W.desk = {
     const btHead = h('div', 'desk-k desk-sub', '// Bluetooth');
     const bt = h('div', 'desk-bt');
     audio.append(h('div', 'desk-k', '// Audio'), outName, vol, big, micName, mic, btHead, bt);
-    let volTimer = 0, micTimer = 0, alive = true, busy = false, last = 0, sig = '', data = null;
+    let volTimer = 0, micTimer = 0, volHold = null, alive = true, busy = false, last = 0, sig = '', data = null;
 
     const act = async (action, value, quiet) => {
       if (!quiet) haptic();
@@ -43,7 +43,7 @@ W.desk = {
     vol.addEventListener('input', () => {
       big.firstChild.textContent = vol.value;
       clearTimeout(volTimer);
-      volTimer = setTimeout(() => api('/volume?level=' + vol.value, 'POST').catch(() => {}), 120);
+      volTimer = setTimeout(() => { volHold = { level: Number(vol.value), until: Date.now() + 4000 }; api('/volume?level=' + vol.value, 'POST').catch(() => {}); }, 120);
     });
     mic.addEventListener('input', () => { clearTimeout(micTimer); micTimer = setTimeout(() => act('mic', mic.value, true), 160); });
 
@@ -68,7 +68,8 @@ W.desk = {
 
     const render = (force) => {
       const a = D.state?.audio;
-      if (a && document.activeElement !== vol) { vol.value = a.volume; big.firstChild.textContent = a.volume; }
+      if (volHold && a && (Date.now() > volHold.until || a.volume === volHold.level)) volHold = null;
+      if (a && document.activeElement !== vol && !volHold) { vol.value = a.volume; big.firstChild.textContent = a.volume; }
       vol.disabled = !a || a.canControl === false;
       if (!data) return;
       const key = JSON.stringify(data, (k, v) => (k === 'at' ? undefined : v));
