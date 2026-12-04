@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/kochidesk-lockup.png" alt="KochiDesk" width="520"></p>
+
 # KochiDesk
 
 [![CI](https://github.com/saadibnainan/KochiDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/saadibnainan/KochiDesk/actions/workflows/ci.yml)

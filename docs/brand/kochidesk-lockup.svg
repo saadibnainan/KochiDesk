@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 360" width="1300" height="360">
+  <title>KochiDesk</title>
+  <rect width="1300" height="360" rx="40" fill="#0B0F14"/>
+  <g transform="translate(4 -53) scale(0.43)">
+    <path d="M286 700 H738 L790 790 Q796 804 780 804 H244 Q228 804 234 790 Z" fill="#2A3441"/>
+    <rect x="128" y="300" width="768" height="372" rx="104" fill="#0B0F14" stroke="#E8ECF1" stroke-width="36"/>
+    <circle cx="200" cy="486" r="15" fill="#E8ECF1"/>
+    <line x1="412" y1="384" x2="412" y2="588" stroke="#E8ECF1" stroke-width="50" stroke-linecap="round"/>
+    <line x1="412" y1="486" x2="548" y2="398" stroke="#F5A524" stroke-width="50" stroke-linecap="round"/>
+    <line x1="412" y1="486" x2="640" y2="588" stroke="#F5A524" stroke-width="38" stroke-linecap="round"/>
+    <circle cx="412" cy="486" r="36" fill="#F5A524"/>
+    <circle cx="412" cy="486" r="12" fill="#0B0F14"/>
+  </g>
+  <text x="440" y="222" font-family="Inter, 'Inter Display', sans-serif" font-weight="700" font-size="148" letter-spacing="-4" fill="#E8ECF1">Kochi<tspan fill="#F5A524">Desk</tspan></text>
+</svg>

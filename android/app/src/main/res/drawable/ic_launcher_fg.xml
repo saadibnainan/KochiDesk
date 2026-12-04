@@ -1,21 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KochiDesk mark: a phone on a desk dock; the K's arms are clock hands. Master: docs/brand/kochidesk-icon.svg -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- screen -->
-    <path
-        android:pathData="M35,36h38a5,5 0,0 1,5 5v22a5,5 0,0 1,-5 5h-38a5,5 0,0 1,-5 -5v-22a5,5 0,0 1,5 -5z"
-        android:strokeWidth="3"
-        android:strokeColor="#E8ECF1"
-        android:fillColor="#00000000" />
-    <!-- bars -->
-    <path android:pathData="M38,61v-6h5v6z" android:fillColor="#2DD4BF" />
-    <path android:pathData="M46,61v-13h5v13z" android:fillColor="#76B900" />
-    <path android:pathData="M54,61v-9h5v9z" android:fillColor="#A78BFA" />
-    <!-- clock dot -->
-    <path android:pathData="M64,47a4,4 0,1 0,8 0a4,4 0,1 0,-8 0z" android:fillColor="#F59E0B" />
-    <!-- stand -->
-    <path android:pathData="M51,68h6v5h-6z M43,73h22v3h-22z" android:fillColor="#E8ECF1" />
+    <group
+        android:scaleX="0.074"
+        android:scaleY="0.074"
+        android:translateX="16.1"
+        android:translateY="13.8">
+        <!-- dock -->
+        <path android:fillColor="#2A3441"
+            android:pathData="M286,700H738L790,790Q796,804 780,804H244Q228,804 234,790Z" />
+        <!-- phone -->
+        <path android:fillColor="#0B0F14" android:strokeColor="#E8ECF1" android:strokeWidth="36"
+            android:pathData="M232,300H792A104,104 0,0 1,896 404V568A104,104 0,0 1,792 672H232A104,104 0,0 1,128 568V404A104,104 0,0 1,232 300Z" />
+        <path android:fillColor="#E8ECF1"
+            android:pathData="M185,486a15,15 0,1 0,30 0a15,15 0,1 0,-30 0z" />
+        <!-- K: stem + clock hands -->
+        <path android:strokeColor="#E8ECF1" android:strokeWidth="50" android:strokeLineCap="round"
+            android:pathData="M412,384V588" />
+        <path android:strokeColor="#F5A524" android:strokeWidth="50" android:strokeLineCap="round"
+            android:pathData="M412,486L548,398" />
+        <path android:strokeColor="#F5A524" android:strokeWidth="38" android:strokeLineCap="round"
+            android:pathData="M412,486L640,588" />
+        <path android:fillColor="#F5A524"
+            android:pathData="M376,486a36,36 0,1 0,72 0a36,36 0,1 0,-72 0z" />
+        <path android:fillColor="#0B0F14"
+            android:pathData="M400,486a12,12 0,1 0,24 0a12,12 0,1 0,-24 0z" />
+    </group>
 </vector>
