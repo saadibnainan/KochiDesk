@@ -35,7 +35,9 @@ export function retroRadio(box, o) {
     const on = !!playing && playing === it?.id;
     box.classList.toggle('on', on);
     needle.style.left = items.length < 2 ? '50%' : `${12 + (76 * i) / (items.length - 1)}%`;
-    for (const [n, el] of [...scale.children].entries()) el.classList.toggle('at', n === i);
+    // a crowded dial names only the tuned station and its neighbours; the rest stay as marks you can still tap
+    const crowded = items.length > 6;
+    for (const [n, el] of [...scale.children].entries()) { el.classList.toggle('at', n === i); el.classList.toggle('far', crowded && Math.abs(n - i) > 1); }
     place(angleOf(i));
   };
 

@@ -689,3 +689,6 @@ html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414,
 .gh-pr { height: auto !important; min-height: 22px; padding: 6px 0 !important; }
 .w-sessions .s-list { grid-template-columns: 1fr !important; }
 .w-sessions .sess { width: 100% !important; max-width: none !important; }
+/* retro radio, many stations: far ones become a small mark on the dial (still tappable) */
+.rr-st.far { font-size: 0 !important; width: 10px; min-width: 10px; padding: 0 !important; }
+.rr-st.far::before { content: ""; display: block; width: 4px; height: 4px; margin: 0 auto; border-radius: 50%; background: rgba(var(--ink-rgb), .35); }
