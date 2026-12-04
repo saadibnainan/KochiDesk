@@ -483,10 +483,18 @@ app.MapPost("/api/phone-mic/mute", (bool? muted, PhoneMic mic) =>
 });
 // On/off from the phone itself (the Shortcuts page's "Phone mic" key): the phone's own microphone, so the phone may switch
 // it. On Linux the agent provides the virtual microphone; on Windows an output device must have been set up first.
-app.MapPost("/api/phone-mic/enable", (bool? on, ConfigStore cfg, PhoneMic mic) =>
+app.MapPost("/api/phone-mic/enable", async (bool? on, ConfigStore cfg, PhoneMic mic, CancellationToken ct) =>
 {
     var c = cfg.Get();
     var want = on ?? !c.PhoneMic.Enabled;
+    // Linux: the first switch-on fetches the official scrcpy-server (SHA-256 checked) and turns the mic on itself
+    if (want && OperatingSystem.IsLinux())
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(1) };
+        var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.PlaybackDevices, (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
+        return r.Ok ? Results.Json(new { mic = mic.Snapshot(), enabled = true, message = r.Message })
+            : Results.Json(new { error = r.Message }, statusCode: 409);
+    }
     if (want && !OperatingSystem.IsLinux() && string.IsNullOrWhiteSpace(c.PhoneMic.Endpoint))
         return Results.Json(new { error = "Set up the phone mic in the computer's settings first." }, statusCode: 409);
     c.PhoneMic.Enabled = want;
@@ -496,7 +504,7 @@ app.MapPost("/api/phone-mic/enable", (bool? on, ConfigStore cfg, PhoneMic mic) =
 // Set up: the only way the mic starts (the user presses it in the settings page; local port only).
 app.MapPost("/api/phone-mic/setup", async (ConfigStore cfg, CancellationToken ct) =>
 {
-    if (!OperatingSystem.IsWindows()) return Results.Json(new PhoneDeviceSetup.Result(false, "The phone mic needs Windows."));
+    if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()) return Results.Json(new PhoneDeviceSetup.Result(false, "The phone mic needs Windows or Linux."));
     using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(1) };
     var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.PlaybackDevices, (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
     return Results.Json(r);

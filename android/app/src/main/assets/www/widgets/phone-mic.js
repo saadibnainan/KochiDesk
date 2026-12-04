@@ -38,7 +38,7 @@ W['phone-mic'] = {
       try {
         const r = await api('/phone-mic/enable?on=' + (box.classList.contains('on') ? 'false' : 'true'), 'POST', 8000);
         mic = r.mic; show(); setTimeout(poll, 1500);
-      } catch (e) { toast(e.status === 409 ? 'Set up the phone mic in the computer’s settings first' : 'The computer did not answer'); }
+      } catch (e) { toast(e.status === 409 ? 'Phone mic could not start (see the computer’s settings)' : 'The computer did not answer'); }
       finally { busy = false; }
     });
     mute.addEventListener('click', async () => { haptic(); try { await api('/phone-mic/mute', 'POST'); poll(); } catch (_) {} });

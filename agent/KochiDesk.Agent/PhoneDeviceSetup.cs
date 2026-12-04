@@ -61,7 +61,7 @@ public static class PhoneDeviceSetup
         var version = cfg.Version;
         var c = cfg.Get().PhoneMic;
         var endpoint = string.IsNullOrWhiteSpace(c.Endpoint) ? new PhoneMicConfig().Endpoint : c.Endpoint;
-        if (!playbackDevices().Any(d => d.Contains(endpoint, StringComparison.OrdinalIgnoreCase)))
+        if (!OperatingSystem.IsLinux() && !playbackDevices().Any(d => d.Contains(endpoint, StringComparison.OrdinalIgnoreCase)))
             return new(false, $"No playback device named like \"{endpoint}\". Install a virtual cable such as VB-CABLE ({CableUrl}), restart the computer, then press Set up again.");
 
         var have = new[] { c.ServerPath, ManagedServerPath(cfg), Path.Combine(AppContext.BaseDirectory, "scrcpy-server") }
@@ -84,7 +84,8 @@ public static class PhoneDeviceSetup
         else if (have != c.ServerPath) serverPath = null;
 
         return Save(cfg, version, x => { x.PhoneMic.Enabled = true; x.PhoneMic.ServerPath = serverPath; },
-            "Phone mic is on. Plug the phone in over USB; apps pick the cable's other end (for VB-CABLE: CABLE Output) as their microphone.");
+            OperatingSystem.IsLinux() ? "Phone mic is on: apps see it as \"KochiDesk Phone Mic\" (the default input while on)."
+                : "Phone mic is on. Plug the phone in over USB; apps pick the cable's other end (for VB-CABLE: CABLE Output) as their microphone.");
     }
 
     /// <summary>The names of the active playback devices.</summary>
