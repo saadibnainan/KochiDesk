@@ -283,3 +283,7 @@ input[type=range] { accent-color: var(--ink); }
 .sbx[data-face="sumi"]:not(#_) .sbx-media::before { content: ""; position: absolute; left: 0; top: 0; bottom: calc(-1 * var(--sm-bot)); width: 1px; background: #24211f; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media > :not(.sbx-glass) { position: relative; }
 #dots.pagebar:not(.pb-vertical) { padding-left: 3.76vw !important; padding-right: 3.76vw !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-title { -webkit-line-clamp: 1 !important; display: -webkit-box; overflow: hidden; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-progress { padding-top: 2.6cqh; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .art-wrap { width: min(24.4cqh, 34vh); height: min(24.4cqh, 34vh); }
