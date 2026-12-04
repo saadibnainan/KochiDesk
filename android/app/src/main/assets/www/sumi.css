@@ -658,3 +658,10 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
    column's buttons and volume sit under it (the clock's gestures belong to the stage, which still gets them) */
 .sbx[data-face="sumi"] .sbx-alt, .sbx[data-face="sumi"] .sbx-alt * { pointer-events: none !important; }
 .sbx[data-face="sumi"] .sbx-media { z-index: 6 !important; }
+
+/* ===== OLED everywhere (dark theme): true black behind every page and the page bar, cards a hair above it ===== */
+html:not([data-light]), html:not([data-light]) body, html:not([data-light]) .page, html:not([data-light]) .pagebar,
+html:not([data-light]) #overview, html:not([data-light]) .ov, html:not([data-light]) #palette { background-color: #000 !important; }
+html:not([data-light]) .page .card { background: #0a0a0a !important; border: var(--hair) solid rgba(var(--ink-rgb), .12) !important; box-shadow: none !important; }
+html:not([data-light]) .deck-grid .key { background: linear-gradient(180deg, #141414, #070707) !important; }
+html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414, #070707) !important; }
