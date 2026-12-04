@@ -259,3 +259,5 @@ input[type=range] { accent-color: var(--ink); }
 .card, .w { animation: card-in var(--t-page) var(--ease-out) both; }
 @keyframes card-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sbs-colon, .sbs-in, .card, .w, #dots .dot.on .dot-nm { animation: none !important; } }
+.sbx[data-face="sumi"]:not(#_) .sbx-media { padding-bottom: 3cqh !important; overflow: visible !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .art-wrap { width: min(24.4cqh, 20cqw); height: min(24.4cqh, 20cqw); }
