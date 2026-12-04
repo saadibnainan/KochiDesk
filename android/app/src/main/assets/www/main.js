@@ -86,7 +86,7 @@ export const FALLBACK_PAGES = [{
 export const DEFAULT_CFG = {
   weather: { city: 'Tallinn', lat: 59.437, lon: 24.745, unit: 'celsius', model: '' },
   night: { enabled: true, start: '00:30', end: '07:30', brightness: 0.02 },
-  display: { showSeconds: true, idleReturnSec: 90, vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, pageBar: 'dots', pageBarSide: 'bottom' },
+  display: { showSeconds: true, idleReturnSec: 90, vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, pageBar: 'dots', pageBarSide: 'bottom', ambientMin: 10 },
   opencode: { alwaysCountdownSec: 10 },
   pages: FALLBACK_PAGES,
   shortcuts: [],
@@ -2614,6 +2614,7 @@ function wakeFromNight(now = Date.now()) {
 
 function recordInteraction(now = Date.now()) {
   lastTouch = lastUserTouch = now;
+  if (ambient) leaveAmbient();
   if (nightOn) wakeFromNight(now);
   else extendWake(now);
 }
@@ -2628,6 +2629,8 @@ window.onAndroidKey = (k) => {
   else if (k === 'prev') goPage(curPage - 1 < 0 ? pages.length - 1 : curPage - 1, true);
 };
 document.addEventListener('keydown', (e) => {
+  // the ambient clock is a sleeping screen: any key wakes it and does nothing else
+  if (ambient) { e.preventDefault(); e.stopImmediatePropagation(); recordInteraction(); return; }
   if (e.key === 'Escape') {
     if (paletteOpen()) { e.preventDefault(); closePalette(); return; }
     const noteEdit = document.querySelector('.note-edit');
@@ -2645,6 +2648,7 @@ document.addEventListener('keydown', (e) => {
 });
 window.onAndroidBack = () => {
   if (!$('approval').hidden) return; // answer it (or let it time out); Back must not dismiss a permission prompt
+  if (ambient) { recordInteraction(); return; } // Back wakes the ambient clock, it does not leave the page
   if (paletteOpen()) { closePalette(); return; }
   const noteEdit = document.querySelector('.note-edit');
   if (noteEdit) { noteEdit.remove(); return; }
@@ -2669,7 +2673,7 @@ function onTouchBegin(e) {
   recordInteraction();
 }
 window.addEventListener('pointerdown', (e) => {
-  if (dimmed) wakeFromDim();
+  if (dimmed || ambient) wakeFromDim(); // the dark layer or the ambient clock takes this touch, nothing behind it
   const id = e.pointerId ?? 0;
   if (isNavControl(e)) { ignoredPointers.add(id); return; }
   ignoredPointers.delete(id);
@@ -2677,7 +2681,7 @@ window.addEventListener('pointerdown', (e) => {
   onTouchBegin(e);
 }, { passive: true, capture: true });
 window.addEventListener('touchstart', (e) => {
-  if (dimmed) wakeFromDim();
+  if (dimmed || ambient) wakeFromDim();
   const list = e.changedTouches?.length ? e.changedTouches : e.touches;
   const nav = isNavControl(e);
   const now = Date.now();
@@ -2761,6 +2765,7 @@ export function isNight(now) {
 export function setNight(on) {
   if (on === nightOn) return;
   nightOn = on;
+  if (on && ambient) leaveAmbient(); // the night screen is the darker one; there is nothing left to cover
   document.body.classList.toggle('night', on);
   applyBrightness(true);
 }
@@ -2835,6 +2840,7 @@ let dimmed = false;
 /** Something happened that the user should see: brighten a dimmed panel and restart its idle time. */
 export function undim() {
   lastWake = Date.now();
+  if (ambient) leaveAmbient();
   if (!dimmed) return;
   dimmed = false;
   document.body.classList.remove('dimmed');
@@ -2870,7 +2876,12 @@ export function applyBurnIn() {
     root.setProperty('--night-y', `${ny}vmin`);
   }
   const after = Math.max(0, Math.floor(+d.idleDimMin || 0)) * 60_000;
-  const dim = after > 0 && !PREVIEW && !nightOn && $('approval').hidden
+  // ambient StandBy (display.ambientMin, 10 by default): a longer quiet spell hands the screen to the true-black clock
+  const ambAfter = (d.ambientMin === undefined || d.ambientMin === null ? 10 : Math.max(0, Math.floor(+d.ambientMin || 0))) * 60_000;
+  const amb = ambAfter > 0 && !PREVIEW && !nightOn && $('approval').hidden
+    && Date.now() - Math.max(lastTouch, lastNav, lastWake) > ambAfter;
+  if (amb !== ambient) applyAmbient(amb);
+  const dim = !amb && after > 0 && !PREVIEW && !nightOn && $('approval').hidden
     && Date.now() - Math.max(lastTouch, lastNav, lastWake) > after;
   if (dim !== dimmed) {
     dimmed = dim;
@@ -2879,6 +2890,91 @@ export function applyBurnIn() {
 }
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) undim(); }); // woken on plug-in, back from another app
+
+// ---------------------------------------------------------------- ambient StandBy
+// After display.ambientMin quiet minutes the panel gives its place to a true-black clock: the time, the next thing the
+// panel itself will announce (a countdown's target or a running timer) and the AI sessions waiting for an answer. The
+// agent carries no calendar since calendars were trimmed, so those two are the panel's own events. A touch, a page
+// switch, a notification, a permission prompt or the night screen takes the normal pages back (undim / setNight); 0 = off.
+let ambient = false;
+
+/** "YYYY-MM-DD[ HH:MM[:SS]]" from a Countdown widget, on the phone's own clock; NaN when unreadable. */
+function ambientTarget(raw) {
+  const m = String(raw || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (!m) return NaN;
+  const [, year, month, day, hour = '0', minute = '0', second = '0'] = m;
+  const date = new Date(0);
+  date.setFullYear(+year, +month - 1, +day);
+  date.setHours(+hour, +minute, +second, 0);
+  return date.getFullYear() === +year && date.getMonth() === +month - 1 && date.getDate() === +day
+    && +hour < 24 && +minute < 60 && +second < 60 ? date.getTime() : NaN;
+}
+
+/** The earliest upcoming thing the panel runs: a countdown's target or a running timer; null when there is none. */
+function nextEvent(at) {
+  let best = null;
+  for (const p of cfg.pages || []) {
+    if (p.enabled === false) continue;
+    for (const w of p.widgets || []) {
+      const label = w.options?.label || (w.type === 'countdown' ? 'Countdown' : 'Timer');
+      let when = NaN;
+      if (w.type === 'timer') when = Number(store.get(`tm:${p.id}/${w.id}`, null)?.endsAt) || NaN;
+      else if (w.type === 'countdown') when = ambientTarget(w.options?.target);
+      if (when > at && (!best || when < best.at)) best = { at: when, label };
+    }
+  }
+  return best;
+}
+
+/** How long until an event, short enough for one line: "in 12 min", "in 3 h 05", "Fri 12 Dec". */
+function ambientWhen(at, now) {
+  const mins = Math.max(1, Math.round((at - now) / 60_000));
+  if (mins < 60) return `in ${mins} min`;
+  if (mins < 24 * 60) return `in ${Math.floor(mins / 60)} h ${pad(mins % 60)}`;
+  return new Date(at).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+const ambientTool = (tool) => tool === 'claude' ? 'Claude Code' : tool === 'codex' ? 'Codex' : tool === 'cursor' ? 'Cursor'
+  : tool === 'opencode' ? 'OpenCode' : tool === 'antigravity' ? 'Antigravity' : tool === 'grok' ? 'Grok'
+  : tool === 'workbuddy' ? 'WorkBuddy' : tool === 'pi' ? 'Pi' : 'AI';
+
+/** Paints the ambient face; only while it is up (the tick calls it once a second). */
+function renderAmbient(now = new Date()) {
+  if (!ambient) return;
+  const [hm, period] = fmtClock(now.getHours(), now.getMinutes(), clockPeriod(now)).split(' ');
+  const time = $('ambTime');
+  if (time && time.textContent !== hm) time.textContent = hm;
+  const ap = $('ambAp');
+  if (ap) ap.textContent = period || '';
+  const date = $('ambDate');
+  if (date) date.textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  const at = now.getTime();
+  const ev = nextEvent(at);
+  const row = $('ambNext');
+  if (row) row.hidden = !ev;
+  if (ev) $('ambNextV').textContent = `${ambientWhen(ev.at, at)} · ${ev.label}`;
+  const waiting = (D.work?.sessions || []).filter((s) => s.status === 'waiting');
+  const ai = $('ambAi');
+  if (ai) ai.hidden = !waiting.length;
+  if (waiting.length) $('ambAiV').textContent = waiting.length === 1 ? `${ambientTool(waiting[0].tool)} waiting` : `${waiting.length} sessions waiting`;
+}
+
+function applyAmbient(on) {
+  if (on === ambient) return;
+  ambient = on;
+  const box = $('ambient');
+  if (box) box.hidden = !on;
+  document.body.classList.toggle('ambient', on);
+  if (on) renderAmbient();
+}
+
+/** Wakes the panel: the ambient face goes, and the idle clock starts again. */
+function leaveAmbient() {
+  if (!ambient) return;
+  applyAmbient(false);
+  lastWake = Date.now();
+}
+
 
 export function tick() {
   if (lastHour12 !== null && hour12() !== lastHour12) { buildLayout(); renderRulesBtn(); }
@@ -2895,6 +2991,7 @@ export function tick() {
     else { navQueue.push({ kind: 'home', at: Date.now(), priority: -1 }); pump(); }
   }
   applyBurnIn();
+  if (ambient) renderAmbient(now);
   document.body.classList.toggle('controls-top', cfg.display?.controlsTop === true);
   applyPageBar();
   if (!nightOn) { emit('tick'); updatePhotoBg(); }
@@ -3184,7 +3281,6 @@ function wokeUp() {
   loadConfig(); loadPush(); loadApprovals();
   watchMedia(true);
   if (anyNeeds('quotas')) loadQuotas();
-  if (anyNeeds('calendar'))
   if (anyNeeds('work') && !streaming()) loadWork();
 }
 
@@ -3231,7 +3327,7 @@ loadWeather();
 setInterval(loadWeather, 15 * 60_000);
 setInterval(() => { if (!nightOn && !idle()) { emit('fast'); beat(); } }, 250);
 setInterval(() => { if (online && !idle() && anyNeeds('quotas')) loadQuotas(); }, 30_000);
-setInterval(() => { if (online && !idle() && anyNeeds('work') && !streaming()) loadWork(); }, 3000);
+setInterval(() => { if (online && !idle() && (anyNeeds('work') || ambient) && !streaming()) loadWork(); }, 3000);
 setInterval(() => { if (idle()) return; if (online && pageOf('procs')) loadProcs(); if (online && sheet) loadSheet(); }, 2000);
 setInterval(() => { if (online && !idle()) loadConfig(); }, 60_000);
 setInterval(watchMedia, 5000);

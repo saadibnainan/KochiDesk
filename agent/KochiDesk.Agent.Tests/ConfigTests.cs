@@ -142,6 +142,16 @@ public class ConfigTests
     }
 
     [Fact]
+    public void AmbientStandByWaitsTenMinutesByDefaultAndTheWaitIsClamped()
+    {
+        Assert.Equal(10, Load("{}").Display.AmbientMin);
+        Assert.Equal(1440, Load("""{ "display": { "ambientMin": 99999 } }""").Display.AmbientMin);
+        Assert.Equal(0, Load("""{ "display": { "ambientMin": -5 } }""").Display.AmbientMin);
+        Assert.Equal(0, Load("""{ "display": { "ambientMin": 0 } }""").Display.AmbientMin); // off stays off
+        Assert.Equal(3, Load("""{ "display": { "ambientMin": 3 } }""").Display.AmbientMin);
+    }
+
+    [Fact]
     public void UnreachableNightScreenIsOffByDefaultAndDelayIsClamped()
     {
         var defaults = Load("{}").Display;

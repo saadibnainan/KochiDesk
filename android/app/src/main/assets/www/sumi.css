@@ -410,3 +410,26 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 .page-cmd:hover { color: var(--ink); }
 .page-cmd:active { background: var(--tint-10); }
 .page-cmd:focus-visible { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* ===== Ambient StandBy (display.ambientMin): the panel at rest is one true-black face — the time in the display serif,
+   the date under it, and a hairline foot with the next timer or countdown and the AI sessions waiting ===== */
+#ambient { position: fixed; inset: 0; z-index: 26; display: flex; flex-direction: column; justify-content: center;
+  padding: 9vh 7vw 8vh; background: #000; color: rgb(var(--ink-rgb));
+  --ink-rgb: 232, 225, 216; --ink-dim-rgb: 150, 143, 136; --accent-rgb: 226, 52, 42; }
+#ambient[hidden] { display: none !important; }
+.amb-face { display: flex; flex-direction: column; gap: 2.4vh; min-width: 0; }
+.amb-clock { display: flex; align-items: flex-start; gap: 1.6vw; }
+.amb-time { font-family: var(--f-display); font-weight: 300; font-variation-settings: "opsz" 144, "SOFT" 50;
+  font-size: min(34vh, 19vw); line-height: .82; letter-spacing: -.045em; font-variant-numeric: lining-nums tabular-nums; }
+.amb-ap { margin-top: 1.2vh; font: 500 clamp(10px, 1.7vh, 15px)/1 var(--f-mono); letter-spacing: var(--track-label);
+  text-transform: uppercase; color: rgba(var(--ink-rgb), .5); }
+.amb-date { font: 500 clamp(10px, 1.8vh, 14px)/1.3 var(--f-mono); letter-spacing: var(--track-mark);
+  text-transform: uppercase; color: rgba(var(--ink-rgb), .45); }
+.amb-foot { position: absolute; left: 7vw; right: 7vw; bottom: 8vh; display: flex; flex-wrap: wrap; gap: 2.6vh 6vw;
+  padding-top: 2vh; border-top: 1px solid rgba(var(--ink-rgb), .14); }
+.amb-item { display: flex; flex-direction: column; gap: 1vh; min-width: 0; max-width: 100%; }
+.amb-item[hidden] { display: none; }
+.amb-k { font: 500 10px/1 var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: rgba(var(--ink-rgb), .42); }
+.amb-k::before { content: "//"; margin-inline-end: .55em; opacity: .6; }
+.amb-v { font: 400 clamp(16px, 3vh, 30px)/1.15 var(--f-display); letter-spacing: -.01em; color: rgb(var(--ink-rgb));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

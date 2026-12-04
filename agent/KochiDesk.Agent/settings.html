@@ -747,6 +747,8 @@ nav a.on::before { color: var(--accent); }
         <label class="check"><input type="checkbox" data-bind="display.pixelShift"> <span data-i18n="s.oled.pixelShift">Move the panel by a few pixels every 2 minutes, and the night clock around the screen</span></label>
         <div class="field" style="max-width:420px;margin-top:8px"><label data-i18n="s.oled.idleDim">Dim the panel after (minutes without a touch, 0 = never)</label><input type="number" min="0" max="1440" data-bind="display.idleDimMin" data-type="int">
           <span class="hint" data-i18n="s.oled.idleDimHint">A touch brightens it again without pressing anything; so do a page switch, a notification and a permission prompt.</span></div>
+        <div class="field" style="max-width:420px;margin-top:8px"><label data-i18n="s.oled.ambient">Ambient StandBy after (minutes without a touch, 0 = never)</label><input type="number" min="0" max="1440" data-bind="display.ambientMin" data-type="int">
+          <span class="hint" data-i18n="s.oled.ambientHint">The panel falls back to a true-black clock with the next timer or countdown and the AI sessions waiting. A touch, a page switch, a notification or a permission prompt brings it back.</span></div>
       </div>
 
       <div class="card">

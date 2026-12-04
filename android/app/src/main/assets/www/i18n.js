@@ -551,6 +551,8 @@
       's.oled.idleDim': 'Dim the panel after (minutes without a touch, 0 = never)',
       's.oled.lead': 'For OLED screens that show the same page for hours. The AMOLED black theme and the night screen help too.',
       's.oled.idleDimHint': 'A touch brightens it again without pressing anything; so do a page switch, a notification and a permission prompt.',
+      's.oled.ambient': 'Ambient StandBy after (minutes without a touch, 0 = never)',
+      's.oled.ambientHint': 'A true-black clock with the next timer or countdown and the AI sessions waiting. A touch, a page switch, a notification or a permission prompt brings the panel back.',
       's.weather.openMeteoHint': 'The phone asks Open-Meteo for this location only while a page has a widget that uses the weather (weather, forecast, sun & moon, a clock with its weather line, Custom HTML).',
       's.display.orientationHint': 'You design pages in landscape; in portrait the panel arranges the widgets by itself, top to bottom. Tablets use the same pages, just bigger.',
       's.display.standby': 'Power standby',
