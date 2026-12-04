@@ -118,6 +118,8 @@ const fontNow = () => {
     f = JSON.parse(localStorage.getItem('pb-font')) || f;
     if (f === 'iphone' && !localStorage.getItem('pb-font-sumi')) { f = 'sumi'; localStorage.setItem('pb-font', '"sumi"'); }
     localStorage.setItem('pb-font-sumi', '1');
+    // 2.0.0: the redesign is the mockup's type, so every phone starts on Sumi once; the "Aa" picker can change it again
+    if (!localStorage.getItem('pb-font-sumi-2')) { f = 'sumi'; localStorage.setItem('pb-font', '"sumi"'); localStorage.setItem('pb-font-sumi-2', '1'); }
   } catch (_) {}
   return FONTS.some(([id]) => id === f) ? f : 'sumi';
 };
