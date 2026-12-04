@@ -1,11 +1,38 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 — 2026-12-04
 
+**Sumi** — the panel now speaks the Ryoku desktop's design language: rice-paper black, warm bone ink, one seal-red
+accent, hairline panels, tracked mono labels and the display serif for the values that matter.
+
+- **Design tokens:** `tokens.css` holds every colour role, font, radius, duration and easing; `sumi.css` restyles the
+  shared panel pieces, so all widgets follow one look without being rewritten. Fraunces, Space Grotesk and JetBrains
+  Mono ship with the panel.
+- **Desktop theme sync:** the agent reads the desktop's palette (Ryoku, matugen and pywal files) and the phone follows
+  it, contrast-safe. Seven looks to pick from: Sumi (ink black), Bone, Neon, Paper, Aizome, Matcha and Kinari; light
+  looks flip the panel's ink. The old PhoneBox theme names migrate to "desktop".
+- **StandBy:** the Sumi face is the default — a Fraunces clock with a gliding seconds rule, kanji date and weekday,
+  labelled pills, the media column and its PAUSE block, all on true-black OLED with a slimmer page rail.
+- **Page rail:** a full-width strip of mono page names with the 机 seal on the content edge; the seal, launcher icon,
+  favicon and lockup are the new KochiDesk mark.
+- **Settings:** a Hub-style rail with the 机 mark and grouped sections, search over every setting (Ctrl K or /), and a
+  pending-changes panel that shows each change as "was → now" before Save or Revert. The layout editor is a ruled sheet.
+- **Desk Control:** Bluetooth with its devices, Wi-Fi, night light, do not disturb, keep awake and the power profile,
+  as Sumi value cells. A tile whose desktop tool is missing simply hides; actions go through the desktop's own tools.
+- **Desktop mirror:** the compositor's workspaces (Hyprland, niri or sway) with the focused window, as Sumi cells; tap
+  one to switch there. No compositor means no widget.
+- **Notifications:** the agent mirrors the last twenty desktop notifications (read-only, through `dbus-monitor`) to the
+  phone, as Sumi cards with app, summary, body and age; dismiss a card locally. No monitor means no widget.
+- **Command palette:** pages and the computer's applications in one fuzzy search, opened with Ctrl/Cmd K or from the
+  page rail. Linux now reads the XDG `.desktop` entries, so apps and their icons work there too.
+- **Ambient mode:** after the set idle time the panel rests as a true-black face — the time, the date and a hairline
+  foot with the next timer or countdown and the AI sessions waiting.
 - **Weather:** night icons for partly cloudy, drizzle, light rain and showers (moon instead of sun after dark), on
   StandBy, the weather widgets and the hourly forecast.
-- **StandBy:** the weather pill shows the feels-like temperature (thermometer icon, °C/°F) instead of today's high
-  and low, also beside the media panel. The name tag is styled like the date (same font, size and grey) on the same line.
+- **StandBy:** the weather pill shows the feels-like temperature (thermometer icon, °C/°F) instead of today's high and
+  low, also beside the media panel. The name tag is styled like the date (same font, size and grey) on the same line.
+- **Branding:** PhoneBox branding is gone from the app and the panel; the upstream project's MIT attribution stays in
+  `NOTICE`, `LICENSE` and the README.
 
 ## 1.1.0 — 2026-12-01
 
