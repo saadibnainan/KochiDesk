@@ -367,3 +367,46 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .wsm-title { font: 400 12px/1.2 var(--f-ui); color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wsm [hidden] { display: none !important; }
+
+/* ===== Command palette (palette.js): a sheet of rice paper over the dimmed page, the search on a mono rule, the
+   matches as rows: a mono kind, the name, where it goes ===== */
+#palette { position: fixed; inset: 0; z-index: 25; display: grid; justify-items: center; align-items: start;
+  padding: clamp(18px, 8vh, 84px) 14px 14px; background: rgba(var(--paper-rgb), .92); }
+#palette[hidden] { display: none !important; }
+.pal-card { display: flex; flex-direction: column; width: min(560px, 100%); max-height: min(72vh, 620px); overflow: hidden;
+  background: var(--paper-lift); border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); }
+.pal-head { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: var(--hair) solid var(--line-soft); }
+.pal-mark { flex: none; width: 17px; height: 17px; color: var(--ink-faint); }
+#palInput { flex: 1 1 auto; min-width: 0; padding: 4px 0; border: 0; background: transparent; color: var(--ink);
+  font: 400 17px/1.25 var(--f-ui); letter-spacing: -.01em; outline: none; }
+#palInput::placeholder { color: var(--ink-faint); }
+.pal-esc { flex: none; padding: 5px 7px; border: var(--hair) solid var(--line-1); border-radius: var(--r-inner);
+  background: transparent; color: var(--ink-dim); font: 500 9.5px/1 var(--f-mono); letter-spacing: var(--track-label);
+  text-transform: uppercase; }
+.pal-esc:active { background: var(--tint-10); }
+.pal-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 5px; }
+.pal-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 14px; align-items: center; gap: 10px; width: 100%;
+  padding: 11px 10px; border: 0; border-radius: 0; background: transparent; color: var(--ink); text-align: start;
+  box-shadow: inset 0 -1px 0 var(--line-soft); transition: background var(--t-snap) var(--ease); }
+.pal-row:hover { background: var(--tint-5); }
+.pal-row.on { background: var(--accent-10); box-shadow: inset 2px 0 0 var(--accent), inset 0 -1px 0 var(--line-soft); }
+.pal-k { font: 500 9.5px/1 var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
+.pal-row.on .pal-k { color: var(--ink-dim); }
+.pal-n { min-width: 0; font: 500 15px/1.2 var(--f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-s { max-width: 18ch; font: 400 10.5px/1.2 var(--f-mono); letter-spacing: .04em; color: var(--ink-faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-row.on .pal-go { color: var(--accent); }
+.pal-go { width: 14px; height: 14px; color: var(--ink-faint); }
+.pal-empty { padding: 22px 14px; font: 500 10.5px/1.4 var(--f-mono); letter-spacing: var(--track-label);
+  text-transform: uppercase; color: var(--ink-faint); }
+.pal-foot { display: flex; justify-content: flex-end; gap: 16px; padding: 8px 16px; border-top: var(--hair) solid var(--line-soft);
+  font: 500 9.5px/1 var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
+
+/* the rail's search key, beside the page grid key */
+.page-cmd { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  padding: 3px 5px; margin: 0 2px; min-width: 22px; min-height: 22px; border: none; border-radius: var(--r-inner);
+  background: transparent; color: rgba(var(--ink-rgb), .5); cursor: pointer; outline: none; touch-action: manipulation; }
+.page-cmd svg { width: 13px; height: 13px; pointer-events: none; }
+.page-cmd:hover { color: var(--ink); }
+.page-cmd:active { background: var(--tint-10); }
+.page-cmd:focus-visible { box-shadow: inset 0 0 0 1px var(--line-strong); }

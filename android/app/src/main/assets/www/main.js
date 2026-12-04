@@ -20,6 +20,7 @@ import './widgets/console.js';
 import './widgets/dictate.js';
 import './widgets/keyboard.js';
 import './widgets/spectrum.js';
+import { closePalette, initPalette, openPalette, paletteOpen } from './palette.js';
 
 // KochiDesk desk panel. Pages are grids of widgets, designed in the agent's settings page.
 // A phone is 12 × 6. A tablet keeps the 12 columns and adds rows, so the page holds more widgets.
@@ -264,6 +265,7 @@ const ICONS = {
   'log-out': 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4|M10 17l-5-5 5-5|M5 12h12',
   'chevron-down': 'm6 9 6 6 6-6',
   'chevron-right': 'm9 18 6-6-6-6',
+  'search': 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z|m21 21-4.3-4.3',
   'arrow-left': 'M19 12H5|M12 19l-7-7 7-7',
   'screen-share': 'M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3|M8 21h8|M12 17v4|M17 8l5-5|M17 3h5v5',
   'screen-share-off': 'M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3|M8 21h8|M12 17v4|M22 3l-5 5|M17 3l5 5',
@@ -1824,6 +1826,7 @@ export let pagePaused = false;
 let pausedPageId = null;
 let pagePauseBtn = null;
 let pageAllBtn = null;
+let pageCmdBtn = null;
 let scrubFrom = null, scrubbed = false; // { x, id, at }: a press on the dots that may turn into a slide along them
 let pageOverlayTimer = 0;
 
@@ -1896,7 +1899,7 @@ export function togglePagePaused() {
 export function buildDots() {
   const dots = $('dots');
   if (pages.length < 2) {
-    pagePauseBtn = pageAllBtn = null;
+    pagePauseBtn = pageAllBtn = pageCmdBtn = null;
     dots.replaceChildren();
     dots.classList.remove('paused');
     dots.hidden = true;
@@ -1928,8 +1931,18 @@ export function buildDots() {
     if (scrubbed) { scrubbed = false; return; } // the touch that opened the page bar
     openOverview();
   });
+  // the command palette: apps and pages, one fuzzy search (palette.js); Ctrl/Cmd K opens it from anywhere
+  pageCmdBtn = h('button', 'page-cmd', icon('search'));
+  pageCmdBtn.type = 'button';
+  pageCmdBtn.title = 'Commands (Ctrl K)';
+  pageCmdBtn.setAttribute('aria-label', 'Commands');
+  pageCmdBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (scrubbed) { scrubbed = false; return; } // the touch that opened the page bar
+    openPalette();
+  });
   dots.style.setProperty('--n', pages.length);
-  dots.replaceChildren(...pages.map(dot), pageAllBtn, pagePauseBtn);
+  dots.replaceChildren(...pages.map(dot), pageAllBtn, pageCmdBtn, pagePauseBtn);
   dots.hidden = false;
   syncPagePauseUi();
   fitPageBar();
@@ -2616,6 +2629,7 @@ window.onAndroidKey = (k) => {
 };
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (paletteOpen()) { e.preventDefault(); closePalette(); return; }
     const noteEdit = document.querySelector('.note-edit');
     if (noteEdit) { e.preventDefault(); noteEdit.remove(); return; }
     if (closeSessionDetails()) { e.preventDefault(); return; }
@@ -2631,6 +2645,7 @@ document.addEventListener('keydown', (e) => {
 });
 window.onAndroidBack = () => {
   if (!$('approval').hidden) return; // answer it (or let it time out); Back must not dismiss a permission prompt
+  if (paletteOpen()) { closePalette(); return; }
   const noteEdit = document.querySelector('.note-edit');
   if (noteEdit) { noteEdit.remove(); return; }
   if (closeSessionDetails()) return;
@@ -3208,6 +3223,7 @@ function beat() {
 
 // ---------------------------------------------------------------- start
 nightBeforeBuild();
+initPalette();
 buildLayout();
 applyDisplay();
 tick();
