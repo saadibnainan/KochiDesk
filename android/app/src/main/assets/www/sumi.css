@@ -737,3 +737,8 @@ html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414,
 /* lyrics take the clock's place: the Sumi numerals (their own layer, not the stage) fade out under them */
 .sbx[data-face].with-lyrics:not(#_) .sbx-alt { opacity: 0 !important; transition: opacity var(--t-page) var(--ease); }
 .sbx[data-face]:not(#_) .sbx-alt { transition: opacity var(--t-page) var(--ease); }
+/* lyrics mode: the small clock takes the date's corner (the date steps aside), and the sung line is the accent */
+.sbx[data-face="sumi"].with-lyrics:not(#_) .sbx-date.sbx-date-corner { opacity: 0; }
+.sbx[data-face="sumi"]:not(#_) .sbx-ly-time { top: var(--sm-top); right: var(--sm-x); transform: none; font: 500 max(2.4cqh, 10px)/1 var(--f-mono) !important; letter-spacing: .16em; color: var(--ink-dim) !important; }
+.sbx[data-face="sumi"].with-media:not(#_) .sbx-ly-time { right: calc(var(--sm-col) + var(--sm-x)); }
+.sbx[data-face="sumi"]:not(#_) .sbx-lyrics .ly-line.now { color: var(--accent) !important; }
