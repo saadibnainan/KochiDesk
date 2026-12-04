@@ -734,3 +734,6 @@ html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414,
 /* night: no glaring artwork in a dark room */
 .sbx[data-face="sumi"].m-night:not(#_) .sbx-media .art-wrap { filter: brightness(.45) saturate(.5); }
 @media (prefers-reduced-motion: reduce) { .sbx[data-face="sumi"] .sbx-media * { animation: none !important; } }
+/* lyrics take the clock's place: the Sumi numerals (their own layer, not the stage) fade out under them */
+.sbx[data-face].with-lyrics:not(#_) .sbx-alt { opacity: 0 !important; transition: opacity var(--t-page) var(--ease); }
+.sbx[data-face]:not(#_) .sbx-alt { transition: opacity var(--t-page) var(--ease); }
