@@ -30,7 +30,11 @@ prepare_wifi() {
     "$adb" -s "$serial" tcpip "$tcp_port" >/dev/null 2>&1
     sleep 3
   fi
-  [ -n "$ip" ] && "$adb" connect "$ip:$tcp_port" >/dev/null 2>&1
+  # Only when the phone has no Wi-Fi link yet: connecting again while Wireless debugging is also up attached the same
+  # phone three times (USB, ip:<mdns port>, ip:5555).
+  [ -n "$ip" ] || return 0
+  "$adb" devices | awk -v ip="$ip" 'NR>1 && $2=="device" && index($1, ip":")==1' | grep -q . && return 0
+  "$adb" connect "$ip:$tcp_port" >/dev/null 2>&1
 }
 last_restart=0
 while :; do

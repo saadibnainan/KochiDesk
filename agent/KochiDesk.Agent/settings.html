@@ -3900,7 +3900,7 @@ async function refreshWallpaper() {
   try {
     const res = await fetch('/api/wallpaper?v=' + Date.now(), { cache: 'no-store' });
     if (mine !== wallpaperRefresh) return;
-    if (!res.ok) throw new Error();
+    if (!res.ok || res.status === 204) throw new Error();
     const blob = await res.blob();
     if (mine !== wallpaperRefresh) return;
     if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);

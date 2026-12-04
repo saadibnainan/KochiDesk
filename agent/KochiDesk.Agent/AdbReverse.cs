@@ -44,6 +44,24 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
 
     private string _lastState = "";
     private volatile string[] _devices = [];
+    private readonly Dictionary<string, string> _hwId = []; // adb serial -> the phone's ro.serialno, to spot one phone on several links
+
+    /// <summary>
+    /// One phone can be attached on several adb links at once (USB, Wireless debugging, "adb tcpip" on 5555). Keep one
+    /// link per phone, USB first, so rules, wake-ups and screen sync are not done two or three times. A link whose
+    /// identity is unknown is kept.
+    /// </summary>
+    public static string[] CollapseSamePhone(string[] devices, Func<string, string?> identity)
+    {
+        var kept = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var d in devices.OrderBy(d => d.Contains(':') ? 1 : 0)) // stable: USB serials before host:port links
+        {
+            var id = identity(d);
+            if (string.IsNullOrEmpty(id) || seen.Add(id)) kept.Add(d);
+        }
+        return devices.Where(kept.Contains).ToArray();
+    }
     private volatile string[] _all = [];
 
     public bool Connected => _devices.Length > 0;
@@ -723,6 +741,16 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         var ignored = devices.Where(d => settings.IgnoredDeviceSerials.Contains(d, StringComparer.Ordinal)
             && (_setHere.ContainsKey(d) || _reverseSet.Contains(d) || _pending.Contains(d))).ToArray();
         devices = devices.Where(settings.UsesUsbDevice).ToArray();
+        if (devices.Length > 1)
+        {
+            foreach (var d in devices.Where(d => !_hwId.ContainsKey(d)))
+            {
+                try { _hwId[d] = (await Adb(adb, ["-s", d, "shell", "getprop", "ro.serialno"], ct, anyExit: true)).Trim(); }
+                catch (Exception ex) when (ex is IOException or TimeoutException) { }
+            }
+            foreach (var gone in _hwId.Keys.Except(_all).ToList()) _hwId.Remove(gone);
+            devices = CollapseSamePhone(devices, d => _hwId.GetValueOrDefault(d));
+        }
 
         SetDevices(devices);
         // _seen shrinks with the list here, before the empty-list return below: after an unplug the

@@ -16,6 +16,8 @@ RestartSec=5
 KillMode=process
 # the GPU reader ignores SIGPIPE and could outlive a crashed agent
 ExecStopPost=-/usr/bin/pkill -u %U -f query-gpu=index,utilization.gpu,temperature.gpu,power.draw
+# the notifications listener outlives an agent that was killed before it could stop it (two were found days old)
+ExecStopPost=-/usr/bin/pkill -u %U -f "^[^ ]*dbus-monitor --session interface='org.freedesktop.Notifications',member='Notify'$$"
 NoNewPrivileges=true
 PrivateTmp=true
 

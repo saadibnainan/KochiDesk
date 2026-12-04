@@ -263,7 +263,28 @@ public sealed partial class DeskControl : IDisposable
         if (await Run("hyprctl", ct, "hyprsunset", "temperature") is not null)
             return on
                 ? await Expect(Run("hyprctl", ct, "hyprsunset", "temperature", NightKelvin.ToString(System.Globalization.CultureInfo.InvariantCulture)), "hyprsunset did not answer.")
-                : await Expect(Run("hyprctl", ct, "hyprsunset", "identity"), "hyprsunset did not answer.");
+                : await Expect(Run("hyprctl", ct, "hyprsunset", "temperature", "6500"), "hyprsunset did not answer.")
+                    // hyprsunset 0.4 keeps answering the old temperature after "identity", so the panel showed night
+                    // light on for good: 6500 K first (what the state is read from), then identity for an exact ramp
+                    ?? await Expect(Run("hyprctl", ct, "hyprsunset", "identity"), "hyprsunset did not answer.");
+        // Hyprland with hyprsunset installed but not running (it crashed, or the session never started it): start it
+        // rather than a gammastep that would fight it for the gamma ramp once it comes back.
+        if (on && Environment.GetEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE") is { Length: > 0 }
+            && ToolProcess.Find("hyprsunset") is { } sunset)
+        {
+            try
+            {
+                using var _ = Process.Start(new ProcessStartInfo(sunset) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = AppPaths.NeutralCwd });
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return "hyprsunset could not start."; }
+            for (var i = 0; i < 20; i++)
+            {
+                await Task.Delay(150, ct);
+                if (await Run("hyprctl", ct, "hyprsunset", "temperature") is not null)
+                    return await Expect(Run("hyprctl", ct, "hyprsunset", "temperature", NightKelvin.ToString(System.Globalization.CultureInfo.InvariantCulture)), "hyprsunset did not answer.");
+            }
+            return "hyprsunset did not answer.";
+        }
         var path = ToolProcess.Find("gammastep");
         if (path is null) return "No night light tool found (hyprsunset or gammastep).";
         StopProcess(ref gammastep);
@@ -273,11 +294,14 @@ public sealed partial class DeskControl : IDisposable
             start.ArgumentList.Add("-O"); start.ArgumentList.Add(NightKelvin.ToString(System.Globalization.CultureInfo.InvariantCulture));
             gammastep = Process.Start(start);
         }
-        else
+        else if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")))
         {
+            // X11 keeps a ramp after its client exits, so reset it. On Wayland the ramp ends with the client that set
+            // it, and "gammastep -x" never exits there (two of them were left running for hours): stopping ours is it.
             var reset = new ProcessStartInfo(path) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = AppPaths.NeutralCwd };
             reset.ArgumentList.Add("-x");
             using var p = Process.Start(reset);
+            if (p is not null && !p.WaitForExit(3000)) try { p.Kill(); } catch (InvalidOperationException) { }
         }
         return null;
     }
