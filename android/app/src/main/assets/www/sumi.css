@@ -206,7 +206,7 @@ input[type=range] { accent-color: var(--ink); }
 
 /* ===== page rail (page bar "bar"): a full-width hairline rail of mono page names, the 机 seal first ===== */
 #dots.pagebar:not(.pb-vertical) { left: 0 !important; right: 0 !important; transform: none !important; width: auto !important; max-width: none !important;
-  justify-content: flex-start; gap: 1.9cqw; padding: 0 3.76vw; border: 0; border-top: 1px solid #1c1a18; border-radius: 0; background: var(--paper); }
+  justify-content: flex-start; gap: 1.9cqw; padding: 0 var(--pad-r) 0 var(--pad-l); border: 0; border-top: 1px solid #1c1a18; border-radius: 0; background: var(--paper); }
 #dots.pagebar:not(.pb-vertical) .dot { background: none !important; box-shadow: none !important; padding: 0; color: #5f5953; }
 #dots.pagebar:not(.pb-vertical) .dot.on { color: #e8e1d8; }
 #dots.pagebar:not(.pb-vertical) .dot-ic { display: none !important; }
@@ -282,7 +282,8 @@ input[type=range] { accent-color: var(--ink); }
 .sbx[data-face="sumi"]:not(#_) .sbx-media { top: 0 !important; bottom: var(--sm-bot) !important; padding-bottom: 0 !important; border-left: 0 !important; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media::before { content: ""; position: absolute; left: 0; top: 0; bottom: calc(-1 * var(--sm-bot)); width: 1px; background: #24211f; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media > :not(.sbx-glass) { position: relative; }
-#dots.pagebar:not(.pb-vertical) { padding-left: 3.76vw !important; padding-right: 3.76vw !important; }
+/* the rail's first item is the 机 seal: its pad matches the page grid's, so the seal sits exactly on the content edge */
+#dots.pagebar:not(.pb-vertical) { padding-left: var(--pad-l) !important; padding-right: var(--pad-r) !important; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media .m-title { -webkit-line-clamp: 1 !important; display: -webkit-box; overflow: hidden; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media .m-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media .m-progress { padding-top: 2.6cqh; }

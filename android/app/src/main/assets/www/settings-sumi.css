@@ -14,6 +14,17 @@
 /* ---- header: a hairline bar; the title lives in the rail now */
 .sumi header { background: var(--paper); backdrop-filter: none; border-bottom: var(--hair) solid var(--line-soft); padding: 10px 28px; gap: 12px; }
 .sumi header > img, .sumi header > h1 { display: none; }
+/* the language picker ("Follow system") is a header control like the buttons: a hairline cell in tracked mono caps,
+   with a drawn caret so it does not fall back to the browser's own select chrome */
+.sumi .sm-lang { appearance: none; -webkit-appearance: none; height: 32px; max-width: 160px; padding: 0 26px 0 10px;
+  border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); background-color: transparent; color: var(--ink);
+  font: 500 11px/1 var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-dim) 50%), linear-gradient(135deg, var(--ink-dim) 50%, transparent 50%);
+  background-position: calc(100% - 13px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+  background-size: 4px 4px, 4px 4px; background-repeat: no-repeat;
+  transition: border-color var(--t-move) var(--ease), background-color var(--t-move) var(--ease); }
+.sumi .sm-lang:hover { border-color: var(--line-strong); }
+.sumi .sm-lang:focus { border-color: var(--line-strong); outline: none; box-shadow: 0 0 0 2px var(--accent-20); }
 .sumi .btn { background: transparent; border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); font: 500 12px/1 var(--f-mono);
   letter-spacing: var(--track-label); text-transform: uppercase; padding: 10px 14px; transition: background var(--t-move) var(--ease), border-color var(--t-move) var(--ease), transform var(--t-snap) var(--ease); }
 .sumi .btn:hover { border-color: var(--line-strong); background: var(--tint-5); }
