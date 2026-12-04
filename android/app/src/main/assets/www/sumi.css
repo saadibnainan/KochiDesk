@@ -345,3 +345,25 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 .desk-dev.on .desk-dev-s { color: var(--accent); }
 .desk-dev.wait { opacity: .5; }
 .desk [hidden] { display: none !important; }
+
+/* ===== Desktop mirror (widgets/workspaces.js): the compositor's workspaces as hairline cells, the focused one in the
+   accent; the focused window on a mono line underneath ===== */
+.wsm { display: flex; flex-direction: column; gap: 10px; min-height: 0; container-type: size; }
+.wsm-cells { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; }
+.wsm-cell { position: relative; display: grid; grid-template: "k c" auto "n n" 1fr "o o" auto / 1fr auto; align-items: start; gap: 4px;
+  min-width: 0; padding: 10px 12px; text-align: start; background: transparent; color: var(--ink);
+  border: var(--hair) solid var(--line-1); border-radius: var(--r-panel);
+  transition: background var(--t-move) var(--ease), border-color var(--t-move) var(--ease), transform var(--t-snap) var(--ease); }
+.wsm-cell:active { transform: scale(.97); }
+.wsm-k { grid-area: k; font: 500 10.5px/1 var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
+.wsm-c { grid-area: c; font: 400 10.5px/1 var(--f-mono); letter-spacing: .08em; color: var(--ink-dim); }
+.wsm-n { grid-area: n; align-self: end; font: 400 clamp(22px, 12cqh, 38px)/1 var(--f-display); letter-spacing: -.02em; }
+.wsm-o { grid-area: o; font: 400 10.5px/1.2 var(--f-mono); color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsm-cell.on { border-color: rgba(var(--accent-rgb), .6); background: var(--accent-10); }
+.wsm-cell.on .wsm-k { color: var(--ink-dim); }
+.wsm-cell.on .wsm-c { color: var(--accent); }
+.wsm-active { display: flex; align-items: baseline; gap: 8px; min-height: 1.2em; }
+.wsm-app { font: 500 10.5px/1 var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.wsm-title { font: 400 12px/1.2 var(--f-ui); color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsm [hidden] { display: none !important; }

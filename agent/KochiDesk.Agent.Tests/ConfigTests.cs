@@ -542,6 +542,9 @@ public class LanTests
     [InlineData("/api/desk", true)]
     [InlineData("/api/desk/power", true)]
     [InlineData("/api/deskfoo", false)]
+    // Desktop mirror: the workspaces widget reads /api/wm and switches with /api/wm/focus
+    [InlineData("/api/wm", true)]
+    [InlineData("/api/wm/focus", true)]
     [InlineData("/api/feeds", true)]
     [InlineData("/api/feeds/open", true)]
     [InlineData("/api/photos", true)]

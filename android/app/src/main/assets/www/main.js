@@ -15,6 +15,7 @@ import './widgets/sky.js';
 import './widgets/web.js';
 import './widgets/controls.js';
 import './widgets/desk.js';
+import './widgets/workspaces.js';
 import './widgets/console.js';
 import './widgets/dictate.js';
 import './widgets/keyboard.js';

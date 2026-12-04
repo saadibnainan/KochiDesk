@@ -119,6 +119,7 @@ builder.Services.AddSingleton<Dictation>();
 builder.Services.AddSingleton<SpectrumAnalyzer>();
 builder.Services.AddSingleton<ThemeSource>();
 builder.Services.AddSingleton<DeskControl>();
+builder.Services.AddSingleton<WmControl>();
 AddMonitor<SystemMonitor>(builder.Services);
 AddMonitor<MediaMonitor>(builder.Services);
 AddMonitor<QuotaMonitor>(builder.Services);
@@ -163,6 +164,13 @@ app.MapPost("/api/desk/{action}", async (string action, string? value, DeskContr
 {
     var error = await desk.ApplyAsync(action, value, ct);
     return error is null ? Results.Json(await desk.GetAsync(true, ct)) : Results.Json(new { error }, statusCode: 409);
+});
+// Desktop mirror: the compositor's workspaces (Hyprland, niri, sway) and switching to one
+app.MapGet("/api/wm", async (bool? fresh, WmControl wm, CancellationToken ct) => Results.Json(await wm.GetAsync(fresh == true, ct)));
+app.MapPost("/api/wm/focus", async (string? id, WmControl wm, CancellationToken ct) =>
+{
+    var error = await wm.FocusAsync(id, ct);
+    return error is null ? Results.Json(await wm.GetAsync(true, ct)) : Results.Json(new { error }, statusCode: 409);
 });
 app.MapPost("/api/controls/capture", (ControlDeck deck) => Results.Json(deck.CaptureProfile()));
 app.MapGet("/api/controls/task-output/{id}", (string id, ControlDeck deck) => Results.Text(deck.TaskOutput(id), "text/plain"));
