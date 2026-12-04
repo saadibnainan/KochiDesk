@@ -92,6 +92,9 @@ public sealed class ThemeSourceTests : IDisposable
     [InlineData("bone")]
     [InlineData("neon")]
     [InlineData("paper")]
+    [InlineData("aizome")]
+    [InlineData("matcha")]
+    [InlineData("kinari")]
     public void EveryBuiltInSchemeIsReadable(string name)
     {
         var p = ThemeSource.Builtin(name, "builtin");
@@ -99,7 +102,7 @@ public sealed class ThemeSourceTests : IDisposable
         Assert.True(Ratio(p.Ink, p.Paper) >= 4.5);
         Assert.True(Ratio(p.InkDim, p.Paper) >= 3.0);
         Assert.True(Ratio(p.OnAccent, p.Accent) >= 3.0);
-        Assert.Equal(name != "paper", p.Dark);
+        Assert.Equal(name is not ("paper" or "kinari"), p.Dark);
     }
 
     [Theory]

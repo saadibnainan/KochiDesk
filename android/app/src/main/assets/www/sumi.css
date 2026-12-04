@@ -261,3 +261,25 @@ input[type=range] { accent-color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .sbs-colon, .sbs-in, .card, .w, #dots .dot.on .dot-nm { animation: none !important; } }
 .sbx[data-face="sumi"]:not(#_) .sbx-media { padding-bottom: 3cqh !important; overflow: visible !important; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media .art-wrap { width: min(24.4cqh, 20cqw); height: min(24.4cqh, 20cqw); }
+/* page rail: the current page in ink, the others faint, on any theme */
+#dots.pagebar:not(.pb-vertical) { border-top-color: var(--line-soft); }
+#dots.pagebar:not(.pb-vertical) .dot { color: var(--ink-faint); }
+#dots.pagebar:not(.pb-vertical) .dot.on { color: var(--ink); }
+.s-label { color: var(--ink-dim); }
+
+/* ===== StandBy Sumi alignment: the media column measures against the screen (not itself), its label sits on the tag's
+   line, and its last row (volume) ends on the pills' bottom line ===== */
+.sbx[data-face="sumi"]:not(#_) .sbx-media { container-type: normal !important; padding: var(--sm-top) var(--sm-x) var(--sm-bot) 2.7cqw !important; gap: 0 !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-app { line-height: 1 !important; margin: 0 0 2.6cqh; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .art-wrap { width: 24.4cqh; height: 24.4cqh; margin-bottom: 2.6cqh; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-title { margin-bottom: 1.2cqh; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-progress { margin-top: auto; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .times { margin-top: 1.6cqh; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .m-controls { margin-top: 2.6cqh; row-gap: 1.8cqh; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media .vol { height: 7.4cqh; min-height: 30px; }
+.sbx[data-face="sumi"]:not(#_) .sbx-tag, .sbx[data-face="sumi"]:not(#_) .sbx-date.sbx-date-corner { line-height: 1 !important; }
+/* the column ends where the pill row ends (same box, same units), the divider still runs the full height */
+.sbx[data-face="sumi"]:not(#_) .sbx-media { top: 0 !important; bottom: var(--sm-bot) !important; padding-bottom: 0 !important; border-left: 0 !important; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media::before { content: ""; position: absolute; left: 0; top: 0; bottom: calc(-1 * var(--sm-bot)); width: 1px; background: #24211f; }
+.sbx[data-face="sumi"]:not(#_) .sbx-media > :not(.sbx-glass) { position: relative; }
+#dots.pagebar:not(.pb-vertical) { padding-left: 3.76vw !important; padding-right: 3.76vw !important; }

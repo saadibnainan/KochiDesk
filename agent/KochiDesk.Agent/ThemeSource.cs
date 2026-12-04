@@ -24,6 +24,9 @@ public sealed class ThemeSource(ConfigStore config)
             ["bone"] = ("#181616", "#c5c9c5", "#c4746e"),   // the QS Bar's paper and seal
             ["neon"] = ("#0d0a14", "#e4def0", "#7ee05a"),   // purple-black with a terminal green
             ["paper"] = ("#efeae2", "#1d1b19", "#b8321f"),  // light: rice paper, sumi ink
+            ["aizome"] = ("#0b1020", "#d4dbe8", "#e0a43a"), // indigo-dyed cloth, ochre stitching
+            ["matcha"] = ("#0e120d", "#dce3d1", "#9cc35a"), // moss black, a whisked-tea green
+            ["kinari"] = ("#f4efe6", "#2a2521", "#c8553d"), // light: unbleached cloth, persimmon
         };
 
     private static readonly string[] OldThemes = ["default", "amoled", "midnight", "warm", "graphite", ""];
