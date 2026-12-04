@@ -110,4 +110,17 @@ public class WebViewDoctorTests
         Assert.Null(PhoneRegistry.Touch(id, "SM-G960F", "USB", "<script>/80.0"));
         Assert.Contains(PhoneRegistry.All(), p => p.Id == id && p.WebView is null);
     }
+
+    [Fact]
+    public void TheModelInTheMessageCannotForgeLogLines()
+    {
+        var msg = WebViewDoctor.Diagnose("com.google.android.webview/80.0.0.0", "Pixel\r\nERROR fake line\u001b[31m");
+        Assert.NotNull(msg);
+        Assert.DoesNotContain('\n', msg);
+        Assert.DoesNotContain('\r', msg);
+        Assert.DoesNotContain('\u001b', msg);
+        Assert.StartsWith("PixelERROR fake line[31m has", msg);
+        Assert.Equal(40, WebViewDoctor.CleanModel(new string('a', 100))!.Length);
+        Assert.Null(WebViewDoctor.CleanModel("\n\t"));
+    }
 }
