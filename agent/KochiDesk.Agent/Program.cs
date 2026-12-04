@@ -274,7 +274,7 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
     var hosts = Lan.Addresses();
     var fingerprint = Lan.Fingerprint(lanCert);
     var link = PairingCodes.Link(Environment.MachineName, fingerprint, lanCfg.Port, hosts, code);
-    var apk = $"https://github.com/ersinkoc/phonebox/releases/download/v{AppPaths.Version}/KochiDesk-{AppPaths.Version}.apk";
+    var apk = $"https://github.com/saadibnainan/KochiDesk/releases/download/v{AppPaths.Version}/KochiDesk-{AppPaths.Version}.apk";
     return Results.Json(new
     {
         enabled = true,
@@ -347,6 +347,8 @@ app.MapGet("/panel/{*file}", (string? file, HttpRequest req) =>
         ".woff2" => "font/woff2",
         ".ttf" => "font/ttf",
         ".otf" => "font/otf",
+        ".svg" => "image/svg+xml",
+        ".png" => "image/png",
         _ => "application/octet-stream",
     };
     return AppPaths.Resource("www/" + file) is { } s ? Results.Stream(s, type) : Results.NotFound();

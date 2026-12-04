@@ -212,7 +212,9 @@ W.standby = {
     const o = ctx.o || {};
     const id = ctx.w?.id || 'standby';
     const faceKey = `standby-face:${id}`, pomoKey = `standby-pomo:${id}`, logKey = `standby-log:${id}`;
-    let face = FACES.includes(store.get(faceKey, null)) ? store.get(faceKey, null) : (FACES.includes(o.face) ? o.face : 'playful');
+    let face = FACES.includes(store.get(faceKey, null)) ? store.get(faceKey, null) : (FACES.includes(o.face) ? o.face : 'sumi');
+    // the Sumi redesign: move every panel to the Sumi face once; a face picked after that stays
+    if (!store.get('pb-face-sumi', false)) { store.set('pb-face-sumi', true); face = 'sumi'; store.set(faceKey, 'sumi'); }
     const tone = ['brutal', 'honest', 'encouraging'].includes(o.tone) ? o.tone : 'brutal';
     const conf = {
       workMin: Math.max(1, +o.workMin || 25), shortMin: Math.max(1, +o.shortMin || 5),
@@ -409,6 +411,8 @@ W.standby = {
       if (altFace) { alt.append(altFace.el); altFace.set(lastStr, false); }
     };
     // the dial fills the stage down to the pill row: its date goes to the top-right corner, level with the name tag
+    // the text that differs per face (Sumi's labels), redone after create() has defined render/renderQuota
+    const refreshText = () => queueMicrotask(() => { try { lastMinute = -1; render(); renderQuota(); } catch (_) {} });
     const placeDate = (f) => {
       const corner = f === 'dial' || f === 'sumi';
       dateLine.classList.toggle('sbx-date-corner', corner);
@@ -417,9 +421,9 @@ W.standby = {
     };
     const setFace = (f, animate) => {
       face = f;
-      if (!animate) { root.dataset.face = f; placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); return; }
+      if (!animate) { root.dataset.face = f; refreshText(); placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); return; }
       root.classList.add('sbx-swap');
-      setTimeout(() => { root.dataset.face = f; placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); root.classList.remove('sbx-swap'); }, 220);
+      setTimeout(() => { root.dataset.face = f; refreshText(); placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); root.classList.remove('sbx-swap'); }, 220);
     };
     setFace(face, false);
 
@@ -553,14 +557,14 @@ W.standby = {
         setText(ap, '');
         setText(phaseEl, pomo.pausedAt ? 'Paused · tap to resume'
           : `${PHASE_LABEL[p.kind]}${p.kind === 'work' ? ` · ${p.block}/${conf.cycles}` : ''}`);
-        setText(focusBtn, '■ Stop');
+        setText(focusBtn, root.dataset.face === 'sumi' ? 'stop' : '■ Stop');
       } else {
         const H = now.getHours(), h12 = hour12();
         const hh = h12 ? String(H % 12 || 12) : pad(H);
         setDigits((hh.length === 1 ? ' ' : '') + hh + pad(now.getMinutes()));
         setText(ap, h12 ? clockPeriod(now) : '');
         setText(phaseEl, '');
-        setText(focusBtn, `▶ Focus ${conf.workMin}`);
+        setText(focusBtn, root.dataset.face === 'sumi' ? `${conf.workMin} min` : `▶ Focus ${conf.workMin}`);
       }
       // a running session keeps the panel out of the night screen until it ends or is paused
       globalThis.__sbxFocusing = !!p && !pomo.pausedAt;
@@ -572,7 +576,9 @@ W.standby = {
         lastMinute = minute;
         setText(dayEl, now.toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '').toUpperCase());
         setText(dateEl, ' ' + now.getDate());
-        setText(dateLine, now.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }));
+        setText(dateLine, root.dataset.face === 'sumi'
+          ? `${now.toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '')} ${pad(now.getDate())} ${now.toLocaleDateString(LOCALE, { month: 'short' }).replace('.', '')} · ${'日月火水木金土'[now.getDay()]}`
+          : now.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }));
       }
     };
     let wxIconKey = null;
@@ -583,6 +589,7 @@ W.standby = {
       if (!l) return;
       if (wxIconKey !== l.icon) { wxIconKey = l.icon; wxIc.replaceChildren(emo(l.icon)); }
       setText(wxNow, l.temp);
+      wxBtn.dataset.label = String(cfg.weather?.city || '').split(',')[0].toUpperCase();
       const feels = D.weather?.current?.apparent_temperature;
       wxFeels.hidden = feels == null;
       setText(wxFeelsN, feels != null ? `${wxDeg(feels)}°` : '');
@@ -606,6 +613,11 @@ W.standby = {
         const pct = Math.round(lim.percent);
         const color = pct >= 90 ? '#ff453a' : pct >= 70 ? '#ff9f0a' : '#30d158';
         const name = String(p.id).split('@')[0] === 'claude' ? '✳' : (p.name || p.id).slice(0, 1);
+        if (root.dataset.face === 'sumi') {
+          const bar = h('span', 'sbx-ai-bar', h('i'));
+          bar.firstChild.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+          return h('span', 'sbx-ai-item', h('span', 'sbx-lbl', String(p.name || p.id).split('@')[0].toUpperCase()), h('b', '', `${pct}%`), bar);
+        }
         return h('span', 'sbx-ai-item', ring(pct, color), h('span', 'sbx-ai-ic', name), h('b', '', `${pct}%`),
           h('span', 'sbx-ai-reset', untilWords((lim.resetsAt || 0) - Date.now())));
       });

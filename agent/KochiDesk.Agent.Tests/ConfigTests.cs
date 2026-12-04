@@ -859,12 +859,12 @@ public class Hour12ConfigTests
 public class PageBarConfigTests
 {
     [Theory]
-    [InlineData("{}", "dots", "bottom")]
+    [InlineData("{}", "bar", "bottom")]
     [InlineData("""{"display":{"pageBar":"bar","pageBarSide":"left"}}""", "bar", "left")]
     [InlineData("""{"display":{"pageBar":"auto","pageBarSide":"right"}}""", "auto", "right")]
     [InlineData("""{"display":{"pageBar":"hidden"}}""", "hidden", "bottom")]
-    [InlineData("""{"display":{"pageBar":"sideways","pageBarSide":"top"}}""", "dots", "bottom")]
-    [InlineData("""{"display":{"pageBar":null,"pageBarSide":null}}""", "dots", "bottom")]
+    [InlineData("""{"display":{"pageBar":"sideways","pageBarSide":"top"}}""", "bar", "bottom")]
+    [InlineData("""{"display":{"pageBar":null,"pageBarSide":null}}""", "bar", "bottom")]
     public void APageBarSettingThePanelDoesNotKnowIsSavedAsTheDefault(string inputJson, string bar, string side)
     {
         var path = Path.Combine(Path.GetTempPath(), $"kochidesk-pagebar-{Guid.NewGuid():N}.json");
