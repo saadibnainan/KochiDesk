@@ -122,6 +122,8 @@ public sealed class ThemeSource(ConfigStore config)
         if (surface is not null && onSurface is not null && (S(root, "primary") is not null || S(root, "surfaceContainer") is not null || S(root, "surface_container") is not null))
         {
             var primary = S(root, "primary") ?? onSurface;
+            // a monochrome palette (grey wallpaper) has no colour to lead with: keep Sumi's seal red as the accent
+            if (Saturation(primary) < 0.12) primary = Schemes["sumi"].Accent;
             return Build(source, surface,
                 S(root, "surfaceContainerLow") ?? S(root, "surface_container_low"),
                 S(root, "surfaceContainerHigh") ?? S(root, "surface_container_high"),

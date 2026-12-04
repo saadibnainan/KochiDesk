@@ -487,7 +487,12 @@ export const ago = (ts) => { const d = Date.now() - ts; return d < 60_000 ? t('t
 export const r1 = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toString());
 export const fmtMem = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' ' + tp('GB') : Math.round(mb) + ' ' + tp('MB'));
 export const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-export const color = (c) => (c && c.startsWith('--') ? cssVar(c) : c);
+// token colours come out of the stylesheet as rgb()/rgba(); charts append a hex alpha, so hand them #rrggbb
+const rgbToHex = (v) => {
+  const m = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(v || '');
+  return m ? '#' + [m[1], m[2], m[3]].map((n) => (+n).toString(16).padStart(2, '0')).join('') : v;
+};
+export const color = (c) => (c && c.startsWith('--') ? rgbToHex(cssVar(c)) : c);
 
 export let toastTimer = 0;
 export function toast(msg, kind = '', title = '', seconds = 2.6) {
@@ -514,7 +519,7 @@ export function chart(canvas, series, opts = {}) {
   const [g, w, hh, dpr] = sizeCanvas(canvas);
   g.clearRect(0, 0, w, hh);
   if (opts.grid) {
-    g.strokeStyle = 'rgba(255,255,255,0.06)';
+    g.strokeStyle = cssVar('--line-soft') || 'rgba(255,255,255,0.06)';
     g.lineWidth = 1;
     for (let i = 1; i < 4; i++) { const y = Math.round((hh * i) / 4) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   }
@@ -611,9 +616,9 @@ export const METRICS = {
     sub: (s) => '↑ ' + rateStr(s.pc?.netUpBps) + (s.ping?.ms != null ? ` · ${Math.round(s.ping.ms)} ms` : '') },
   down: { label: 'DOWNLOAD', name: 'Download', color: '--net', rate: true, max: netMax, val: (s) => s.pc?.netDownBps },
   up: { label: 'UPLOAD', name: 'Upload', color: '--up', rate: true, max: netMax, val: (s) => s.pc?.netUpBps },
-  ping: { label: 'PING', name: 'Ping', color: '#38bdf8', unit: 'ms', max: () => Math.max(50, ...hist.ping) * 1.2, val: (s) => s.ping?.ms,
+  ping: { label: 'PING', name: 'Ping', color: '--up', unit: 'ms', max: () => Math.max(50, ...hist.ping) * 1.2, val: (s) => s.ping?.ms,
     sub: (s) => (s.ping ? tpv('avg {avg} ms · loss {loss}%', { avg: s.ping.avgMs ?? '—', loss: s.ping.lossPct }) : '') },
-  gputemp: { label: 'GPU TEMP', name: 'GPU temperature', color: '#f97316', unit: '°C', max: () => 100, hot: [75, 85], val: (s) => gpuOf(s)?.temp,
+  gputemp: { label: 'GPU TEMP', name: 'GPU temperature', color: '--cpu', unit: '°C', max: () => 100, hot: [75, 85], val: (s) => gpuOf(s)?.temp,
     sub: (s) => {
       const g = gpuOf(s);
       if (!g) return tp('No GPU data');
@@ -622,13 +627,13 @@ export const METRICS = {
         g.clock != null ? `${Math.round(g.clock)} MHz` : null].filter(Boolean);
       return detail.length ? detail.join(' · ') : (g.temp != null ? tp('Temperature') : tp('No GPU data'));
     } },
-  hotspot: { label: 'HOT SPOT', name: 'GPU hot spot', color: '#ef4444', unit: '°C', max: () => 110, hot: [90, 100], val: (s) => gpuOf(s)?.hotSpot,
+  hotspot: { label: 'HOT SPOT', name: 'GPU hot spot', color: '--err', unit: '°C', max: () => 110, hot: [90, 100], val: (s) => gpuOf(s)?.hotSpot,
     sub: (s) => {
       const g = gpuOf(s);
       if (g?.hotSpot == null) return tp('needs LibreHardwareMonitor');
       return [g.temp != null ? tpv('Edge {n}°', { n: Math.round(g.temp) }) : null, g.memTemp != null ? tpv('Memory {n}°', { n: Math.round(g.memTemp) }) : null].filter(Boolean).join(' · ');
     } },
-  gpupower: { label: 'GPU POWER', name: 'GPU power', color: '#facc15', unit: (s) => (gpuOf(s)?.power != null ? 'W' : '%'),
+  gpupower: { label: 'GPU POWER', name: 'GPU power', color: '--net', unit: (s) => (gpuOf(s)?.power != null ? 'W' : '%'),
     max: (s) => { const g = gpuOf(s); return g?.power != null ? Math.max(g.powerLimit || 0, ...hist.gpupower, 50) : 100; },
     val: (s) => { const g = gpuOf(s); return g?.power ?? g?.powerPct; },
     sub: (s) => {
@@ -637,11 +642,11 @@ export const METRICS = {
       if (g.power != null && g.powerLimit) return tpv('of {n} W limit', { n: Math.round(g.powerLimit) });
       return g.power != null ? shortGpu(g.name) : tp('of the power limit');
     } },
-  gpuclock: { label: 'GPU CLOCK', name: 'GPU clock', color: '#a78bfa', unit: 'MHz', max: () => Math.max(1000, ...hist.gpuclock) * 1.1, val: (s) => gpuOf(s)?.clock,
+  gpuclock: { label: 'GPU CLOCK', name: 'GPU clock', color: '--ram', unit: 'MHz', max: () => Math.max(1000, ...hist.gpuclock) * 1.1, val: (s) => gpuOf(s)?.clock,
     sub: (s) => { const g = gpuOf(s); return g?.memClock != null ? tpv('Memory {n} MHz', { n: Math.round(g.memClock) }) : g?.clock == null ? tp('No clock data') : ''; } },
-  cputemp: { label: 'CPU TEMP', name: 'CPU temperature', color: '#fb7185', unit: '°C', max: () => 100, hot: [75, 85], val: (s) => s.pc?.cpuTemp,
+  cputemp: { label: 'CPU TEMP', name: 'CPU temperature', color: '--cpu', unit: '°C', max: () => 100, hot: [75, 85], val: (s) => s.pc?.cpuTemp,
     sub: (s) => (s.pc?.cpuTemp == null ? tp('needs LibreHardwareMonitor') : shortCpu(s.pc?.cpuName)) },
-  cpupower: { label: 'CPU POWER', name: 'CPU power', color: '#a3e635', unit: 'W', max: () => Math.max(...hist.cpupower, 50), val: (s) => s.pc?.cpuPower,
+  cpupower: { label: 'CPU POWER', name: 'CPU power', color: '--gpu', unit: 'W', max: () => Math.max(...hist.cpupower, 50), val: (s) => s.pc?.cpuPower,
     sub: (s) => (s.pc?.cpuPower != null ? shortCpu(s.pc?.cpuName) : s.os === 'windows' ? tp('needs LibreHardwareMonitor') : tp('No power data')) },
 };
 

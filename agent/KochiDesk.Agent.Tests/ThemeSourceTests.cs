@@ -62,6 +62,14 @@ public sealed class ThemeSourceTests : IDisposable
     }
 
     [Fact]
+    public void AGreyPaletteKeepsTheSealRedAccent()
+    {
+        var p = ThemeSource.Parse("""{ "surface": "#131313", "onSurface": "#e3e3e3", "primary": "#c6c6c6" }""", "ryoku");
+        Assert.NotNull(p);
+        Assert.Equal("#e2342a", p.Accent);
+    }
+
+    [Fact]
     public void UnknownShapesAreNotAPalette()
     {
         Assert.Null(ThemeSource.Parse("""{ "hello": "world" }""", "x"));

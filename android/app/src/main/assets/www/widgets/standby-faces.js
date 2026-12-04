@@ -314,4 +314,27 @@ function blocksFace() {
   return { el, set, color() {}, destroy() {} };
 }
 
-export const EXTRA_FACES = { flip: flipFace, vapor: vaporFace, disk: diskFace, dial: dialFace, blocks: blocksFace };
+// ---------------------------------------------------------------- sumi (the Sumi look: serif numerals, a seconds rule)
+function sumiFace() {
+  const el = h('div', 'sbs');
+  const hh = h('span', 'sbs-h'), mm = h('span', 'sbs-m');
+  const sec = h('span', 'sbs-sec'), rule = h('i', 'sbs-fill');
+  el.append(h('div', 'sbs-time', hh, h('span', 'sbs-colon', ':'), mm),
+    h('div', 'sbs-side', sec, h('span', 'sbs-lbl', 'SEC'), h('div', 'sbs-rule', rule)));
+  const tickSec = () => {
+    const n = new Date().getSeconds();
+    sec.textContent = String(n).padStart(2, '0');
+    rule.style.transform = `scaleX(${n / 59})`;
+  };
+  tickSec();
+  const timer = setInterval(tickSec, 1000);
+  function set(s) {
+    hh.textContent = s.slice(0, 2).trim() || '0';
+    mm.textContent = s.slice(2, 4);
+    // a running focus timer shows MM:SS: its seconds are the clock, so the side rule rests
+    el.classList.toggle('sbs-focus', !!globalThis.__sbxFocusing);
+  }
+  return { el, set, color() {}, destroy() { clearInterval(timer); } };
+}
+
+export const EXTRA_FACES = { flip: flipFace, vapor: vaporFace, disk: diskFace, dial: dialFace, blocks: blocksFace, sumi: sumiFace };

@@ -13,10 +13,19 @@ import { D, LOCALE, cfg, chime, fmtClock, darkRoom, clockPeriod, emo, gotoPageRe
 import { W } from '../registry.js';
 import { EXTRA_FACES } from './standby-faces.js';
 
-const FACES = ['playful', 'tall', 'flip', 'vapor', 'disk', 'dial', 'blocks'];
+const FACES = ['sumi', 'playful', 'tall', 'flip', 'vapor', 'disk', 'dial', 'blocks'];
 const FACE_NAME = { playful: 'Playful', tall: 'Tall', flip: 'Flip', vapor: 'Vapor', disk: 'Flip-disk', dial: 'Dial', blocks: 'Blocks' };
 // Colour choices per face (iOS system colours). playful: [main, overlap tone]; tall: [digits].
 const PALETTES = {
+  // sumi: [colon and seconds rule]; seal is Sumi's accent red
+  sumi: [
+    { id: 'seal', name: 'Seal', c: ['#e2342a'] },
+    { id: 'bone', name: 'Bone', c: ['#cdc4ba'] },
+    { id: 'blue', name: 'Blue', c: ['#7aacf4'] },
+    { id: 'green', name: 'Green', c: ['#7ee05a'] },
+    { id: 'amber', name: 'Amber', c: ['#f5a524'] },
+    { id: 'rose', name: 'Rose', c: ['#c4746e'] },
+  ],
   playful: [
     { id: 'coral', name: 'Coral', c: ['#eb6a59', '#f08f84'] },
     { id: 'blue', name: 'Blue', c: ['#0a62c0', '#52a2ea'] },
@@ -99,9 +108,19 @@ const DRIFT_MS = 120_000;
 const EDIT_IDLE_MS = 8000;
 // Font picker (the whole app): stored on the phone, applied as html[data-font] (style.css "font picker"). The default is
 // the iPhone look (Inter, the free stand-in for SF Pro); the picker sits in the StandBy editor ("Aa").
-const FONTS = [['iphone', 'iPhone'], ['nothing', 'Nothing'], ['rounded', 'Rounded'], ['android', 'Android']];
+const FONTS = [['sumi', 'Sumi'], ['iphone', 'iPhone'], ['nothing', 'Nothing'], ['rounded', 'Rounded'], ['android', 'Android']];
 // localStorage directly, not main.js's store: this module runs before main.js has finished initialising (it imports us)
-const fontNow = () => { let f = 'iphone'; try { f = JSON.parse(localStorage.getItem('pb-font')) || f; } catch (_) {} return FONTS.some(([id]) => id === f) ? f : 'iphone'; };
+// Sumi (the app's own type: tokens.css) is the default; "iphone" was the default before it, so a phone still on it moves
+// over once — a font picked on purpose (Nothing, Rounded, Android) stays
+const fontNow = () => {
+  let f = 'sumi';
+  try {
+    f = JSON.parse(localStorage.getItem('pb-font')) || f;
+    if (f === 'iphone' && !localStorage.getItem('pb-font-sumi')) { f = 'sumi'; localStorage.setItem('pb-font', '"sumi"'); }
+    localStorage.setItem('pb-font-sumi', '1');
+  } catch (_) {}
+  return FONTS.some(([id]) => id === f) ? f : 'sumi';
+};
 const saveFont = (f) => { try { localStorage.setItem('pb-font', JSON.stringify(f)); } catch (_) {} };
 export function applyFont(id = fontNow()) {
   document.documentElement.dataset.font = id;
@@ -342,12 +361,7 @@ W.standby = {
       root.style.setProperty('--sb-b', c[1] || c[0]);
       root.style.setProperty('--sb-tall', face === 'tall' ? (isBreak ? c[1] : c[0]) : c[1] || c[0]);
       altFace?.color(c[0], face === 'vapor' ? (red ? c[1] : isBreak ? '#ffffff' : pal.c[1]) : c[1]);
-      // one theme across every page: the StandBy colour is the app's accent (rings, charts, labels, shortcut icons)
-      const de = document.documentElement.style, acc = face === 'playful' ? (pal.c[1] || pal.c[0]) : pal.c[0];
-      globalThis.__sbxAccent = acc; // main.js uses it when it (re)applies the display settings
-      de.setProperty('--accent', acc);
-      de.setProperty('--theme-accent', acc);       // hex on purpose: charts append an alpha suffix to it
-      de.setProperty('--theme-accent-2', pal.c[0]);
+      // the app's accent comes from the theme (tokens.css, state.theme): the StandBy colour stays on StandBy
     };
     let editing = false, editTimer = 0;
     const renderEditor = () => {
@@ -396,7 +410,7 @@ W.standby = {
     };
     // the dial fills the stage down to the pill row: its date goes to the top-right corner, level with the name tag
     const placeDate = (f) => {
-      const corner = f === 'dial';
+      const corner = f === 'dial' || f === 'sumi';
       dateLine.classList.toggle('sbx-date-corner', corner);
       const home = corner ? root : main;
       if (dateLine.parentNode !== home) home.append(dateLine);
@@ -633,6 +647,11 @@ W.standby = {
 // a clock with options.face = "playful" | "tall" becomes the StandBy clock; any other clock is unchanged.
 const plainClock = W.clock.create;
 W.clock.create = function (box, ctx) {
-  if (FACES.includes(ctx?.o?.face)) { box.classList.add('w-standby'); return W.standby.create(box, ctx); }
+  if (FACES.includes(ctx?.o?.face)) {
+    box.classList.add('w-standby');
+    // StandBy stays on true black (OLED) whatever the theme's paper is: the page around it too
+    requestAnimationFrame(() => box.closest('.page')?.classList.add('oled'));
+    return W.standby.create(box, ctx);
+  }
   return plainClock.call(this, box, ctx);
 };

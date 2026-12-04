@@ -1,0 +1,136 @@
+/* Sumi layer: loaded after style.css, controls.css and appearance.css. It restyles the shared pieces every widget is
+   built from (panels, labels, values, buttons, the page bar) onto tokens.css, so the 108 widgets follow one look
+   without each being rewritten. A per-widget appearance (Settings › widget › Appearance) still wins where it sets
+   its own variables. */
+
+/* --- panels: flat paper, an ink hairline, one small radius --- */
+.card { background: var(--card); border: var(--hair) solid var(--line-soft); border-radius: var(--r-panel); box-shadow: none; background-image: none; }
+.art-wrap, .sq-cover, .ov-tile, .sess, .deck-channel, .deck-button, .deck-hold { border-radius: var(--r-panel); }
+
+/* --- labels: tracked mono caps, faint ink, a // in front of a widget's title --- */
+.w-title, .t-label, .g-label, .cd-l, .an-l, .wc-n, .m-app, .sq-label, .sq-head, .deck-caption {
+  font-family: var(--f-mono); font-weight: 500; font-size: clamp(9px, 9cqh, 11px); letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+.w-title { color: var(--c, var(--ink-faint)); }
+.w-title::before { content: "//"; margin-inline-end: .55em; opacity: .55; letter-spacing: 0; }
+.m-app { color: var(--accent); }
+
+/* --- values: the display serif for the numbers a widget is there to show --- */
+.t-val b, .g-val, .q-pct, .q-ov-val, .cd-v, .ct-n, .aq-v, .gd-big b, .wx-temp, .cc-pct, .vb-v, .deck-value, .br-w {
+  font-family: var(--f-display); font-weight: 400; font-variation-settings: "opsz" 72, "SOFT" 30; letter-spacing: -.02em;
+}
+.t-val small, .g-val small, .q-pct small, .gd-big small, .fc-v small { font-family: var(--f-mono); letter-spacing: .04em; }
+.m-title { font-family: var(--f-display); font-weight: 400; letter-spacing: -.01em; }
+/* small numbers that line up: mono */
+.st-time, .ap-time, .vol-val, .bt-pct, .pl-v, .times, .sbx-ly-time, .m-times { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+/* --- controls --- */
+button, .deck-button, .deck-hold { transition: background var(--t-move) var(--ease), transform var(--t-snap) var(--ease), border-color var(--t-move) var(--ease); }
+.deck-button, .deck-hold { background: transparent; border-color: var(--line-1); }
+.deck-button:active, .deck-hold.held { background: var(--ink); color: var(--paper); }
+.deck-button.selected, .deck-button[aria-pressed=true] { border-color: rgba(var(--accent-rgb), .6); background: var(--accent-10); }
+.deck-meter { height: 3px; border-radius: 0; background: var(--line-soft); }
+.deck-meter i { background: var(--ink); }
+input[type=range] { accent-color: var(--ink); }
+
+/* --- page bar: thin dashes, or mono page names with the current one in ink --- */
+#dots i { height: 2px !important; border-radius: 0 !important; }
+#dots.pagebar { background: var(--paper); border-color: var(--line-soft); border-radius: var(--r-panel); }
+#dots.pagebar .dot { border-radius: var(--r-inner); color: var(--ink-faint); }
+#dots.pagebar .dot-nm { font-family: var(--f-mono); font-weight: 500; font-size: 11px; letter-spacing: var(--track-label); text-transform: uppercase; }
+#dots.pagebar .dot.on { color: var(--ink); background: var(--tint-10); box-shadow: inset 0 -2px 0 var(--accent); }
+#dots.pagebar .dot.aim, #dots.pagebar .dot:focus-visible { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* --- StandBy: always true black (OLED), with ink that stays light on a light theme too --- */
+.page.oled { background: var(--oled); }
+.sbx, .w-standby { --ink-rgb: 232, 225, 216; --ink-dim-rgb: 150, 143, 136; background: var(--oled); }
+.w-standby.card { border-color: transparent; }
+
+/* --- overlays: Hub-style sheets --- */
+#approval .ap-card, .sheet, #toast { border-radius: var(--r-panel); border: var(--hair) solid var(--line-1); box-shadow: none; }
+#toast { background: var(--paper-lift); color: var(--ink); font-family: var(--f-ui); }
+
+/* --- lyrics: the sung line on the middle rule, in ink; the rest fades (Ryoku's lyric sheet) --- */
+.ly-line { font-family: var(--f-ui); font-weight: 500; }
+.ly-line.now { font-weight: 600; color: var(--ink); }
+
+/* --- the 机 seal (docs/brand) in front of the page names --- */
+#dots.pagebar:not(.pb-vertical)::before {
+  content: ""; flex: none; width: 22px; height: 22px; margin: 0 6px 0 8px; background: url("brand-mark.svg") center / contain no-repeat;
+}
+
+/* --- StandBy "Sumi" face (widgets/standby-faces.js) --- */
+.sbs { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4cqw; color: rgb(var(--ink-rgb)); }
+.sbs-time { font-family: var(--f-display); font-weight: 300; font-variation-settings: "opsz" 144, "SOFT" 50; font-size: min(62cqh, 30cqw);
+  line-height: .82; letter-spacing: -.04em; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.sbs-colon { color: var(--sb-a, var(--accent)); margin: 0 .02em; position: relative; top: -.06em; }
+.sbs-side { display: flex; flex-direction: column; gap: 1.6cqh; align-self: flex-end; margin-bottom: 9cqh; font-family: var(--f-mono); }
+.sbs-sec { font-size: min(9cqh, 4cqw); color: rgb(var(--ink-rgb)); }
+.sbs-lbl { font-size: min(3cqh, 12px); letter-spacing: var(--track-label); color: rgb(var(--ink-dim-rgb)); }
+.sbs-rule { width: 12cqw; height: 1px; background: rgba(var(--ink-rgb), .2); }
+.sbs-fill { display: block; height: 1px; background: var(--sb-a, var(--accent)); transform-origin: left; transition: transform var(--t-swap) var(--ease); }
+.sbs-focus .sbs-side { opacity: .25; }
+
+/* --- Shortcuts (deck keys): a hairline cell, the label as a mono micro-label at the foot, the icon in ink --- */
+.key { background: transparent !important; border: var(--hair) solid var(--line-1) !important; border-radius: var(--r-panel) !important;
+  box-shadow: none !important; transition: background var(--t-move) var(--ease), transform var(--t-snap) var(--ease), border-color var(--t-move) var(--ease); }
+.key:active { transform: scale(.97); filter: none; background: var(--tint-10) !important; border-color: var(--line-strong) !important; }
+.key .k-icon { color: var(--ink); }
+.key .k-label { font-family: var(--f-mono); font-weight: 500; font-size: clamp(9px, 3.2cqmin, 12px); letter-spacing: var(--track-label);
+  text-transform: uppercase; color: var(--ink-muted); }
+.key.toggle.on { border-color: rgba(var(--accent-rgb), .6) !important; background: var(--accent-10) !important; }
+.key.toggle.on .k-icon { color: var(--accent); }
+
+/* --- Trackpad: a ruled surface with corner ticks; the scroll strip a hairline rail --- */
+.deck-trackpad { background: transparent; border: var(--hair) solid var(--line-1); border-radius: var(--r-panel);
+  background-image: linear-gradient(var(--line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px; }
+.deck-trackpad::before, .deck-trackpad::after { content: ""; position: absolute; width: 12px; height: 12px; border: 0 solid var(--line-strong); pointer-events: none; }
+.deck-trackpad::before { top: 8px; left: 8px; border-top-width: 1px; border-left-width: 1px; }
+.deck-trackpad::after { bottom: 8px; right: 8px; border-bottom-width: 1px; border-right-width: 1px; }
+.deck-trackpad:active { border-color: var(--line-strong); }
+.deck-trackpad-hint { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); opacity: 1; }
+.deck-trackpad-icon { color: var(--ink-faint); opacity: 1; }
+.deck-trackpad-bar { background: transparent; border-left: var(--hair) solid var(--line-1); }
+.deck-trackpad.has-scroll-left .deck-trackpad-bar { border-right: var(--hair) solid var(--line-1); }
+.deck-trackpad-bar.is-scrolling { background: var(--tint-10); }
+
+/* --- AI quotas: flat rings in ink and the accent, no glow --- */
+.q-card { box-shadow: none !important; }
+.q-card svg, .q-card circle, .q-card path { filter: none !important; }
+.q-label { font-family: var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; font-size: 11px; }
+
+/* --- Radio: plain hairline cards, the station mark flat; the playing one carries the accent --- */
+.radio-card { background: transparent; border: var(--hair) solid var(--line-soft); border-radius: var(--r-panel); }
+.radio-logo-box { border-radius: var(--r-inner); box-shadow: none; }
+.radio-name { color: var(--ink-muted); font-family: var(--f-ui); font-weight: 500; }
+.radio-card.is-playing, .radio-carousel .radio-card.is-playing { border-color: rgba(var(--accent-rgb), .6); background: var(--accent-10); box-shadow: none; }
+.radio-card.is-playing .radio-name { color: var(--ink); }
+.radio-eq i, .radio-carousel .radio-card.is-playing::after { background: var(--accent); box-shadow: none; }
+.g-dial .fg, .q-dial .fg { filter: none; stroke-linecap: butt; stroke-width: 6; }
+.g-dial .bg, .q-dial .bg { stroke: var(--line-soft); stroke-width: 6; }
+
+/* --- Keyboard (Remote page): mono keycaps on hairline cells --- */
+.kbx-key { background: transparent; border-color: var(--line-1); border-radius: var(--r-panel); font-family: var(--f-mono); font-weight: 500;
+  letter-spacing: .04em; color: var(--ink); }
+.kbx-key.down { background: var(--tint-16); color: var(--ink); border-color: var(--line-strong); }
+.kbx-input { background: transparent; border-color: var(--line-1); border-radius: var(--r-panel); font-family: var(--f-ui); }
+.kbx-input:focus { border-color: var(--line-strong); }
+.kbx-send { border-radius: var(--r-panel); background: transparent; color: var(--ink); font-family: var(--f-mono); font-weight: 500;
+  letter-spacing: var(--track-label); text-transform: uppercase; font-size: 12px; }
+.kbx-send-enter { background: var(--ink); color: var(--paper); }
+
+/* --- StandBy pills and media: hairline pills on black, mono numbers; the media a flat panel (no glass) --- */
+.sbx-focus, .sbx-ai, .sbx-wx { background: transparent !important; border: var(--hair) solid rgba(var(--ink-rgb), .22) !important;
+  border-radius: var(--r-pill) !important; box-shadow: none !important; font-family: var(--f-mono); font-weight: 500 !important; }
+.sbx-focus:active, .sbx-ai:active, .sbx-wx:active { background: rgba(var(--ink-rgb), .1) !important; }
+.sbx-wx-ic, .sbx-ai-ic { color: rgb(var(--ink-rgb)); }
+.sbx-wx-feels, .sbx-ai-reset { color: rgb(var(--ink-dim-rgb)); }
+.sbx-media { background: transparent !important; border: 0 !important; border-left: var(--hair) solid rgba(var(--ink-rgb), .14) !important;
+  border-radius: 0 !important; box-shadow: none !important; }
+.sbx-media .sbx-glass { display: none; }
+.sbx-media .art-wrap { box-shadow: none; border: var(--hair) solid rgba(var(--ink-rgb), .14); }
+.sbx-media .play, .sbx-media .m-play { border-radius: var(--r-panel); }
+.sbx-tag { color: rgb(var(--ink-dim-rgb)) !important; font-weight: 500 !important; letter-spacing: .08em !important; }
+.sbx-date { font-family: var(--f-mono); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; color: rgb(var(--ink-dim-rgb)); }
