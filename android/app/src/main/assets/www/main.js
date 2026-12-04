@@ -17,6 +17,7 @@ import './widgets/controls.js';
 import './widgets/desk.js';
 import './widgets/quota-vu.js';
 import './widgets/phone-mic.js';
+import './retro-icons.js';
 import './widgets/workspaces.js';
 import './widgets/notifs.js';
 import './widgets/console.js';
