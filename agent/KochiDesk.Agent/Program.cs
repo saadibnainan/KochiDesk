@@ -118,6 +118,7 @@ builder.Services.AddSingleton<AppConsole>();
 builder.Services.AddSingleton<Dictation>();
 builder.Services.AddSingleton<SpectrumAnalyzer>();
 builder.Services.AddSingleton<ThemeSource>();
+builder.Services.AddSingleton<DeskControl>();
 AddMonitor<SystemMonitor>(builder.Services);
 AddMonitor<MediaMonitor>(builder.Services);
 AddMonitor<QuotaMonitor>(builder.Services);
@@ -156,6 +157,13 @@ app.MapGet("/api/controls/state", async (ControlDeck deck, CancellationToken ct)
 app.MapPost("/api/controls/command/{kind}", async (string kind, string? id, string? op, int? value, bool? muted,
     string? lease, ControlDeck deck, CancellationToken ct) => Results.Json(await deck.Act(kind, id, op, value, muted, lease, ct)));
 app.MapGet("/api/controls/listen", async (HttpResponse response, ControlDeck deck, CancellationToken ct) => await deck.Listen(response, ct));
+// Desk Control: the computer's quick settings (Bluetooth, Wi-Fi, night light, do not disturb, keep awake, power profile)
+app.MapGet("/api/desk", async (bool? fresh, DeskControl desk, CancellationToken ct) => Results.Json(await desk.GetAsync(fresh == true, ct)));
+app.MapPost("/api/desk/{action}", async (string action, string? value, DeskControl desk, CancellationToken ct) =>
+{
+    var error = await desk.ApplyAsync(action, value, ct);
+    return error is null ? Results.Json(await desk.GetAsync(true, ct)) : Results.Json(new { error }, statusCode: 409);
+});
 app.MapPost("/api/controls/capture", (ControlDeck deck) => Results.Json(deck.CaptureProfile()));
 app.MapGet("/api/controls/task-output/{id}", (string id, ControlDeck deck) => Results.Text(deck.TaskOutput(id), "text/plain"));
 app.MapGet("/api/controls/radio-logo", async (string? id, ControlDeck deck, HttpContext ctx, CancellationToken ct) =>

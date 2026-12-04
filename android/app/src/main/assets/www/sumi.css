@@ -315,3 +315,33 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 .page.oled .w-standby { border-radius: 0 !important; }
 .sbx[data-face="sumi"]:not(#_) { --sm-bot: var(--sm-top); }
 .page.oled { padding: 0 !important; }
+
+/* ===== Desk Control (widgets/desk.js): Ryoku Hub value cells — label, icon, big value, a detail line ===== */
+.desk { display: flex; flex-direction: column; gap: 12px; min-height: 0; container-type: size; }
+.desk-k { font: 500 10.5px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); }
+.desk-tiles { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.desk-tile { position: relative; display: grid; grid-template: "k ic" auto "v v" 1fr "d d" auto / 1fr auto; align-items: start; gap: 4px; min-width: 0;
+  padding: 12px; text-align: start; background: transparent; color: var(--ink); border: var(--hair) solid var(--line-1); border-radius: var(--r-panel);
+  transition: background var(--t-move) var(--ease), border-color var(--t-move) var(--ease), transform var(--t-snap) var(--ease); }
+.desk-tile:active { transform: scale(.97); }
+.desk-tile .desk-k { grid-area: k; }
+.desk-ic { grid-area: ic; color: var(--ink-dim); font-size: 18px; line-height: 1; }
+.desk-v { grid-area: v; align-self: end; font: 400 clamp(22px, 11cqh, 40px)/1 var(--f-display); letter-spacing: -.02em; }
+.desk-d { grid-area: d; font: 400 11px/1.2 var(--f-mono); color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
+.desk-tile.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.desk-tile.on :is(.desk-k, .desk-ic, .desk-d) { color: rgba(var(--paper-rgb), .7); }
+.desk-power { display: flex; align-items: center; gap: 6px; }
+.desk-power .desk-k { margin-right: 8px; }
+.desk-seg { flex: 1; height: 38px; border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); background: transparent; color: var(--ink-dim);
+  font: 500 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; transition: background var(--t-move) var(--ease), color var(--t-move) var(--ease); }
+.desk-seg.on { background: var(--tint-16); color: var(--ink); border-color: var(--line-strong); }
+.desk-devs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.desk-devs .desk-k { flex: 0 0 100%; margin-bottom: 2px; }
+.desk-dev { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; max-width: 100%; border: var(--hair) solid var(--line-1);
+  border-radius: var(--r-pill); background: transparent; color: var(--ink); font: 500 13px var(--f-ui); transition: background var(--t-move) var(--ease), opacity var(--t-move) var(--ease); }
+.desk-dev-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 18ch; }
+.desk-dev-s { font: 400 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dim); }
+.desk-dev.on { border-color: rgba(var(--accent-rgb), .6); background: var(--accent-10); }
+.desk-dev.on .desk-dev-s { color: var(--accent); }
+.desk-dev.wait { opacity: .5; }
+.desk [hidden] { display: none !important; }
