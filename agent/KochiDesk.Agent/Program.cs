@@ -79,6 +79,7 @@ builder.Logging.AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat =
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 builder.Services.AddSingleton(configStore);
+builder.Services.AddSingleton(sp => new LyricsService(sp.GetRequiredService<ConfigStore>(), sp.GetRequiredService<ILogger<LyricsService>>()));
 builder.Services.AddSingleton(endpoint);
 builder.Services.AddSingleton(usb);
 builder.Services.AddSingleton<AudioControl>();
@@ -587,6 +588,17 @@ app.MapPost("/api/console/{profile}/{slot}", async (string profile, string slot,
 
 
 
+
+// Synced lyrics of the track playing now, from LRCLIB, for the Synced lyrics widget and StandBy: only with Settings ›
+// Internet › Lyrics on (off by default). The track is the one Now playing shows (the agent's own media snapshot, with
+// KochiDesk's Internet Radio in its place while that plays or is paused, which is never looked up): the phone sends no
+// text that could reach LRCLIB.
+app.MapGet("/api/lyrics", async (MediaMonitor media, ControlDeck deck, LyricsService lyrics, CancellationToken ct) =>
+{
+    var shown = deck.EffectiveMedia(media.Snapshot());
+    if (shown?.App == "Internet Radio") shown = null;
+    return Results.Json(await lyrics.ForAsync(shown, ct));
+});
 
 // Battery levels of wireless devices (headphones, mice, keyboards…), for the Device batteries widget.
 app.MapGet("/api/batteries", (BatteryMonitor b) => Results.Json(new { devices = b.Snapshot() }));

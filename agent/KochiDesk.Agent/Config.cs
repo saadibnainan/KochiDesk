@@ -168,6 +168,8 @@ public sealed class InternetConfig
     public bool AiUsage { get; set; }
     /// <summary>Internet radio: the stations' streams, the radio-browser.info directory and station logos.</summary>
     public bool Radio { get; set; }
+    /// <summary>Synced lyrics from LRCLIB (lrclib.net): the agent sends the playing track's title, artist, album and length.</summary>
+    public bool Lyrics { get; set; }
 }
 
 public sealed class WeatherConfig

@@ -6,8 +6,10 @@
 // a chosen tone (options.tone: brutal | honest | encouraging), about blocks done today vs options.goal.
 // Colours: hold the clock for the editor (swipe ← → colour, ↑ ↓ face, or tap a swatch); options.color sets the default.
 // While something plays on the computer the clock glides left and a frosted media panel (30 % wide) slides in on the
-// right; it leaves again after playback has been stopped for a short while.
-import { D, LOCALE, chime, darkRoom, clockPeriod, emo, gotoPageRef, h, haptic, hour12, icon, media, pad, quotaProviders, store, t, wxDeg, wxLines } from '../main.js';
+// right; it leaves again after playback has been stopped for a short while. With Settings › Internet › Lyrics on (and
+// options.lyrics, on by default) the song's timed lyrics take the clock's place while it plays, the sung line lit in the
+// middle as in Ryoku's lyric sheet; a tap on them brings the clock back for that song, a tap on the clock the lyrics.
+import { D, LOCALE, cfg, chime, fmtClock, darkRoom, clockPeriod, emo, gotoPageRef, h, haptic, hour12, icon, media, pad, quotaProviders, store, t, wxDeg, wxLines } from '../main.js';
 import { W } from '../registry.js';
 import { EXTRA_FACES } from './standby-faces.js';
 
@@ -277,6 +279,30 @@ W.standby = {
     art?.addEventListener('load', syncGlass);
     art?.addEventListener('error', syncGlass);
     const mediaNeeds = mediaInst.needs || W.media.needs;
+
+    // synced lyrics in the clock's place: the Synced lyrics widget itself, made the first time a song plays with the
+    // lookup on, and shown only while it follows timed lines (no lyrics, plain ones or none found: the clock stays)
+    const lyricsBox = h('div', 'w w-lyrics sbx-lyrics');
+    const lyTime = h('div', 'sbx-ly-time');
+    lyricsBox.inert = true;
+    let lyricsInst = null, lyricsOn = false, lyTrack = '', preferClock = false;
+    const lyricsWanted = () => o.lyrics !== false && cfg.internet?.lyrics === true && !!W.lyrics;
+    const lyricsUpdate = (kind) => { try { lyricsInst?.update?.(kind); } catch (e) { console.warn('standby lyrics', e); } };
+    const syncLyrics = () => {
+      const want = !!shown && lyricsWanted() && !pomo && !editing;
+      if (want && !lyricsInst) {
+        try { lyricsInst = W.lyrics.create(lyricsBox, { ...ctx, w: { ...ctx.w, id: `${id}:lyrics`, type: 'lyrics', options: {} }, o: { plain: false }, box: lyricsBox }) || null; } catch (e) { console.warn('standby lyrics', e); }
+        lyricsUpdate('state');
+      }
+      const track = media && !media.phone ? [media.app, media.title, media.artist].join('\n') : '';
+      if (track !== lyTrack) { lyTrack = track; preferClock = false; } // a new song starts with its lyrics again
+      const on = want && !!lyricsInst?.timed && !preferClock;
+      if (on !== lyricsOn) {
+        lyricsOn = on; root.classList.toggle('with-lyrics', on); lyricsBox.inert = !on;
+        if (on) { const d = new Date(); lyTime.textContent = fmtClock(d.getHours(), d.getMinutes()); }
+      }
+    };
+    lyricsBox.addEventListener('click', () => { if (!lyricsOn) return; haptic(); preferClock = true; syncLyrics(); });
     const mediaUpdate = (kind, background) => { try { mediaInst.update?.(kind, background); } catch (e) { console.warn('standby media', e); } };
     let lastFastSec = -1, lastStateKey = '', lastStateAt = 0;
     // what the media panel shows from a state update: the panel is redrawn only when one of these changed (or every
@@ -301,7 +327,7 @@ W.standby = {
     // the row under the clock, spanning the clock's width: Focus | motive | AI usage
     const row = h('div', 'sbx-row', focusBtn, motiveEl, wxBtn, aiBtn);
     const tag = h('div', 'sbx-tag'); tag.textContent = (o.tag || '').slice(0, 24); tag.hidden = !tag.textContent; // name tag (options.tag), top-left
-    root.append(stage, row, mediaBox, editor, tag);
+    root.append(stage, lyricsBox, row, mediaBox, editor, tag, lyTime);
     box.append(root);
 
     let isBreak = false, isNight = false;
@@ -442,6 +468,7 @@ W.standby = {
       } else if (editing && horizontal) stepColor(dx < 0 ? 1 : -1);
       else if (editing && tap) { haptic(); exitEdit(); }
       else if (!editing && pomo && tap) togglePause();
+      else if (!editing && tap && preferClock && lyricsInst?.timed) { haptic(); preferClock = false; syncLyrics(); }
     });
     stage.addEventListener('pointercancel', () => { y0 = null; clearTimeout(holdTimer); });
 
@@ -456,6 +483,7 @@ W.standby = {
         if (show) { lastStateKey = stateKey(); lastStateAt = Date.now(); mediaUpdate('state'); lastFastSec = -1; mediaUpdate('fast'); }
         shown = show; root.classList.toggle('with-media', show); mediaBox.inert = !show; syncGlass();
       }
+      syncLyrics();
     };
 
     // ------------------------------------------------ render
@@ -575,7 +603,10 @@ W.standby = {
     return {
       needs: W.standby.needs,
       update(kind, background) {
-        if (kind === 'tick') { render(); syncMedia(); if (new Date().getSeconds() === 0) renderQuota(); }
+        if (kind === 'tick') {
+          render(); syncMedia(); if (new Date().getSeconds() === 0) renderQuota();
+          if (lyricsOn) { const d = new Date(); lyTime.textContent = fmtClock(d.getHours(), d.getMinutes()); }
+        }
         else if (kind === 'state') syncMedia();
         else if (kind === 'weather') renderWeather();
         else if (kind === 'quotas') renderQuota();
@@ -590,6 +621,8 @@ W.standby = {
             if (shown && (key !== lastStateKey || now - lastStateAt > 10_000)) { lastStateKey = key; lastStateAt = now; mediaUpdate(kind, background); }
           } else mediaUpdate(kind, background);
         }
+        // the lyrics follow the position on every refresh (cheap: only a new line touches the page) while media shows
+        if (lyricsInst && shown && (kind === 'state' || kind === 'fast' || kind === 'media')) { lyricsUpdate(kind); syncLyrics(); }
       },
       destroy() { try { altFace?.destroy(); } catch (_) {} globalThis.__sbxFocusing = false; clearTimeout(holdTimer); clearTimeout(editTimer); try { mediaInst.destroy?.(); } catch (_) {} },
     };

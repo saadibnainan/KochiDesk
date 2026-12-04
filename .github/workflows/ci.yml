@@ -39,6 +39,8 @@ jobs:
           for f in android/app/src/main/assets/www/*.js android/app/src/main/assets/www/widgets/*.js; do
             node --check "$f"
           done
+      - name: Panel CSS braces
+        run: python3 tools/check-css.py
       - name: Shell syntax
         run: |
           for f in scripts/*.sh linux/bin/kochidesk linux/bin/kochidesk-adb-reconnect linux/bin/kochidesk-key linux/hyprland/* linux/shims/*; do

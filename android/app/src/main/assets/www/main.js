@@ -10,6 +10,7 @@ import './widgets/stack.js';
 import './widgets/standby.js';
 import './widgets/time.js';
 import './widgets/pc.js';
+import './widgets/lyrics.js';
 import './widgets/sky.js';
 import './widgets/web.js';
 import './widgets/controls.js';
