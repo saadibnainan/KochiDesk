@@ -70,7 +70,7 @@ input[type=range] { accent-color: var(--ink); }
 .sbs-lbl { font-size: min(3cqh, 12px); letter-spacing: var(--track-label); color: rgb(var(--ink-dim-rgb)); }
 .sbs-rule { width: 12cqw; height: 1px; background: rgba(var(--ink-rgb), .2); }
 .sbs-fill { display: block; height: 1px; background: var(--sb-a, var(--accent)); transform-origin: left; transition: transform var(--t-swap) var(--ease); }
-.sbs-focus .sbs-side { opacity: .25; }
+.sbs-focus .sbs-side { visibility: hidden; }
 
 /* --- Shortcuts (deck keys): a hairline cell, the label as a mono micro-label at the foot, the icon in ink --- */
 .key { background: transparent !important; border: var(--hair) solid var(--line-1) !important; border-radius: var(--r-panel) !important;
@@ -609,3 +609,6 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 .w-processes .p-title { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; overflow: hidden; }
 .w-processes .p-nums { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .w-stat .t-bar { height: 3px; }
+/* StandBy Sumi, focus running: the phase as a mono accent label under the name tag, in the clock column */
+.sbx[data-face="sumi"]:not(#_) .sbx-phase { position: absolute; top: calc(var(--sm-top) + 5cqh); left: var(--sm-x); margin: 0; min-height: 0; max-width: 50cqw;
+  text-align: start; font: 500 max(2.4cqh, 10px)/1 var(--f-mono) !important; letter-spacing: .16em; text-transform: uppercase; color: var(--accent) !important; }
