@@ -491,7 +491,7 @@ app.MapPost("/api/phone-mic/enable", async (bool? on, ConfigStore cfg, PhoneMic 
     if (want && OperatingSystem.IsLinux())
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(1) };
-        var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.PlaybackDevices, (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
+        var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.MicOutputs(cfg), (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
         return r.Ok ? Results.Json(new { mic = mic.Snapshot(), enabled = true, message = r.Message })
             : Results.Json(new { error = r.Message }, statusCode: 409);
     }
@@ -506,7 +506,7 @@ app.MapPost("/api/phone-mic/setup", async (ConfigStore cfg, CancellationToken ct
 {
     if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()) return Results.Json(new PhoneDeviceSetup.Result(false, "The phone mic needs Windows or Linux."));
     using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(1) };
-    var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.PlaybackDevices, (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
+    var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.MicOutputs(cfg), (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
     return Results.Json(r);
 });
 app.MapPost("/api/phone/open", async (AdbReverse adb) => { await adb.OpenPanelAsync(); return Results.Ok(); });
@@ -1253,3 +1253,4 @@ public partial class Program
             ? KeySender.AccessibilityHint
             : "The shortcut failed. The agent log on the computer has the details.";
 }
+

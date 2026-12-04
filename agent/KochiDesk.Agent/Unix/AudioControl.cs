@@ -146,7 +146,7 @@ public sealed partial class AudioControl
     /// <summary>Whether the write that SetOnThisSystem makes for this level also unmutes: macOS always does, wpctl above 0.</summary>
     private static bool ClearsMute(int level) => OperatingSystem.IsMacOS() || (Sh.Which("wpctl") is not null && level > 0);
 
-    internal const int RaiseStep = 8, RaiseStepMs = 70;
+    internal const int RaiseStep = 7, RaiseStepMs = 180;
 
     private static int? CurrentWpctlLevel()
     {
@@ -176,7 +176,8 @@ public sealed partial class AudioControl
             ? Sh.RunWithTimeout(SetTimeoutMs, "wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", (level / 100.0).ToString("0.00", CultureInfo.InvariantCulture)) is not null
               && (level == 0 || Sh.RunWithTimeout(SetTimeoutMs, "wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0") is not null)
             : Sh.RunWithTimeout(SetTimeoutMs, "pactl", "set-sink-volume", "@DEFAULT_SINK@", $"{level}%") is not null;
-        return ok ? level : null;
+        // report what the output really ended on (a shell may still have held a step back), not what was asked
+        return ok ? (Sh.Which("wpctl") is not null && CurrentWpctlLevel() is { } got ? got : level) : null;
     }
 
     /// <summary>

@@ -254,6 +254,10 @@ export function en(text) {
    Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
    granted, provided that the above copyright notice and this permission notice appear in all copies. */
 const ICONS = {
+  'terminal': 'm4 17 6-6-6-6|M12 19h8',
+  'code': 'm16 18 6-6-6-6|m8 6-6 6 6 6',
+  'activity': 'M22 12h-4l-3 9L9 3l-3 9H2',
+  'arrow-right': 'M5 12h14|m12 5 7 7-7 7',
   'mic': 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z|M19 10v2a7 7 0 0 1-14 0v-2|M12 19v3',
   'bluetooth': 'm7 7 10 10-5 5V2l5 5L7 17',
   'wifi': 'M12 20h.01|M2 8.82a15 15 0 0 1 20 0|M5 12.859a10 10 0 0 1 14 0|M8.5 16.429a5 5 0 0 1 7 0',

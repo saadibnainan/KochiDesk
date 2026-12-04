@@ -3,7 +3,7 @@
 // a "KochiDesk Phone Mic" input and selects it as the default while on.
 import { api, h, haptic, icon, toast } from '../main.js';
 import { W } from '../registry.js';
-import { retroSvg } from '../retro-icons.js';
+import { themeIcon } from '../retro-icons.js';
 
 W['phone-mic'] = {
   needs: ['tick'],
@@ -12,7 +12,7 @@ W['phone-mic'] = {
     const state = h('span', 'pmic-k', 'Off');
     const big = h('button', 'pmic-main', h('span', 'pmic-ic'), h('span', 'pmic-name', 'Phone mic'), state);
     big.type = 'button';
-    big.querySelector('.pmic-ic').innerHTML = retroSvg('mic');
+    big.querySelector('.pmic-ic').replaceChildren(themeIcon('mic'));
     const level = h('i', 'pmic-fill');
     const meter = h('div', 'pmic-meter', level);
     const mute = h('button', 'pmic-mute', 'Mute');

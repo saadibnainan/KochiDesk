@@ -1,45 +1,25 @@
-// Retro icons: the Shortcuts deck's icons as one 12 × 12 pixel-art set in ink, drawn as SVG squares, so every key looks
-// like it came off the same old machine. A key is matched by its id, then by words in its label; unknown keys keep theirs.
-const G = {
-  terminal: ['############','#..........#','#.#........#','#..#.......#','#...#......#','#..#.......#','#.#..####..#','#..........#','#..........#','############','............','............'],
-  files:    ['............','.####.......','#....#######','#..........#','############','#..........#','#..........#','#..........#','#..........#','############','............','............'],
-  code:     ['............','...#....#...','..#......#..','.#...##...#.','#...#..#...#','#..#....#..#','.#........#.','..#......#..','...#....#...','............','............','............'],
-  browser:  ['....####....','..##.##.##..','.#..#..#..#.','#...#..#...#','############','#...#..#...#','#...#..#...#','############','#...#..#...#','.#..#..#..#.','..##.##.##..','....####....'],
-  video:    ['............','############','#..........#','#...#......#','#...###....#','#...#####..#','#...###....#','#...#......#','#..........#','############','............','............'],
-  chart:    ['#...........','#.........##','#........#.#','#...#...#...','#..#.#.#....','#.#...#.....','##..........','#...........','#...........','############','............','............'],
-  settings: ['.....##.....','..#.####.#..','.##########.','..###..###..','.###....###.','####....####','####....####','.###....###.','..###..###..','.##########.','..#.####.#..','.....##.....'],
-  monitor:  ['############','#..........#','#.......#..#','#......#.#.#','#.#...#...##','#..#.#.....#','#...#......#','############','.....##.....','....####....','............','............'],
-  mute:     ['............','....#.......','...##.......','####.#.#...#','#....#..#.#.','#....#...#..','#....#..#.#.','####.#.#...#','...##.......','....#.......','............','............'],
-  moon:     ['....####....','..##....#...','.#.......#..','#.........#.','#...........','#...........','#...........','#.........#.','.#.......#..','..##....#...','....####....','............'],
-  lock:     ['....####....','...#....#...','..#......#..','..#......#..','############','#..........#','#....##....#','#....##....#','#.....#....#','#..........#','############','............'],
-  mic:      ['....####....','...#....#...','...#....#...','...#....#...','...#....#...','.#.#....#.#.','.#..####..#.','..#......#..','...######...','.....##.....','...######...','............'],
-  key:      ['############','#..........#','#.##.##.##.#','#..........#','#.##.##.##.#','#..........#','#.########.#','#..........#','############','............','............','............'],
-  arrow:    ['............','......#.....','......##....','#########...','#########...','......##....','......#.....','............','............','............','............','............'],
-  star:     ['.....##.....','.....##.....','....####....','############','.##########.','...######...','...######...','..###..###..','.##......##.','............','............','............'],
-};
-const BY_ID = { terminal: 'terminal', files: 'files', vscode: 'code', browser: 'browser', youtube: 'video', sigsys: 'chart', settings: 'settings',
-  monitor: 'monitor', mute: 'mute', monitoroff: 'moon', lock: 'lock' };
-const WORDS = [[/term|shell|console/i, 'terminal'], [/file|folder|nautilus|dolphin/i, 'files'], [/code|vim|editor/i, 'code'],
-  [/browser|firefox|chrome|web/i, 'browser'], [/youtube|video|vlc|mpv|play/i, 'video'], [/chart|signal|graph|stock/i, 'chart'],
-  [/setting|config|prefer/i, 'settings'], [/monitor|htop|btop|system/i, 'monitor'], [/mute|silen/i, 'mute'],
-  [/screen off|sleep|night|moon/i, 'moon'], [/lock/i, 'lock'], [/mic/i, 'mic'], [/^key |ctrl|keyboard/i, 'key'], [/next|prev|desktop|workspace/i, 'arrow']];
+// Shortcut icons in the panel's own style: the Sumi line icons (thin ink strokes), so every key matches the theme
+// whatever app it opens. A key is matched by its id, then by words in its label; unknown keys get a neutral mark.
+import { icon } from './main.js';
 
-export function retroSvg(name) {
-  const g = G[name] || G.star;
-  let d = '';
-  g.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') d += `M${x} ${y}h1v1h-1z`; }));
-  return `<svg class="rx" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
-}
-const pick = (id, label) => BY_ID[id] || WORDS.find(([re]) => re.test(label || ''))?.[1] || 'star';
+const BY_ID = { terminal: 'terminal', files: 'folder', vscode: 'code', browser: 'globe', youtube: 'video', sigsys: 'trending-up',
+  settings: 'settings', monitor: 'activity', mute: 'volume-x', monitoroff: 'moon', lock: 'lock' };
+const WORDS = [[/term|shell|console/i, 'terminal'], [/file|folder|nautilus|dolphin/i, 'folder'], [/code|vim|editor/i, 'code'],
+  [/browser|firefox|chrome|web/i, 'globe'], [/youtube|video|vlc|mpv|play/i, 'video'], [/chart|signal|graph|stock/i, 'trending-up'],
+  [/setting|config|prefer/i, 'settings'], [/monitor|htop|btop|system/i, 'activity'], [/mute|silen/i, 'volume-x'],
+  [/screen off|sleep|night|moon/i, 'moon'], [/lock/i, 'lock'], [/mic/i, 'mic'], [/^key |ctrl|keyboard/i, 'keyboard'],
+  [/next|prev|desktop|workspace/i, 'arrow-right']];
+
+export const themeIcon = (name) => icon(name, 'kx');
+const pick = (id, label) => BY_ID[id] || WORDS.find(([re]) => re.test(label || ''))?.[1] || 'app-window';
 
 function paint(root) {
   for (const k of root.querySelectorAll('.deck-grid .key')) {
     const ic = k.querySelector('.k-icon');
-    if (!ic || (ic.childElementCount === 1 && ic.firstElementChild.classList.contains('rx'))) continue;
-    ic.classList.add('k-retro');
-    ic.innerHTML = retroSvg(pick(k.dataset.id, k.querySelector('.k-label')?.textContent));
+    if (!ic || ic.querySelector(':scope > .kx')) continue;
+    ic.classList.add('k-theme');
+    ic.replaceChildren(themeIcon(pick(k.dataset.id, k.querySelector('.k-label')?.textContent)));
   }
 }
-// keys are re-rendered by the deck: repaint whatever arrives
 new MutationObserver(() => paint(document)).observe(document.documentElement, { childList: true, subtree: true });
-paint(document);
+queueMicrotask(() => paint(document));
