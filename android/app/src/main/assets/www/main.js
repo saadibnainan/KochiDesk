@@ -1685,6 +1685,8 @@ export function buildLayout() {
       mounted.push({ pi, def: inst.needs ? { ...def, needs: inst.needs, always: inst.always ?? def.always } : def, inst, ctx, dirty: true });
     }
     const sec = h('section', 'page', grid);
+    // StandBy owns the whole screen (true black, edge to edge): its page drops the grid's padding (sumi.css .page.oled)
+    if (p.widgets.some((w) => w.type === 'standby')) sec.classList.add('oled');
     // a page's photo background (Settings › Pages): a dimmed picture from the Photo frame's folder behind the
     // widgets; the layers crossfade like the Photo frame widget does
     if (p.photoBg?.enabled) {

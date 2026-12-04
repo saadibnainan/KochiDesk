@@ -319,7 +319,9 @@ W.stat = {
     const canvas = h('canvas');
     const lbl = h('div', 't-label', tp(m.label));
     const val = h('b', null, '—'), unit = h('small'), sub = h('div', 't-sub', ' ');
-    box.append(canvas, lbl, h('div', 't-val', val, unit), sub);
+    const bar = h('div', 't-bar'), fill = h('div', 't-bar-fill');
+    bar.append(fill);
+    box.append(canvas, lbl, h('div', 't-val', val, unit), bar, sub);
     if (o.metric === 'cpu' || o.metric === 'ram') bindProcessLink(box, o.metric === 'cpu' ? 'cpu' : 'mem');
     return {
       update() {
@@ -330,6 +332,7 @@ W.stat = {
         unit.textContent = u;
         const pctVal = m.pct?.(s);
         lbl.textContent = pctVal != null && m.label === 'RAM' ? `${tp('RAM')} (${Math.round(pctVal)}%)` : tp(m.label);
+        if (fill) fill.style.width = `${pctVal != null ? Math.max(0, Math.min(100, pctVal)) : 0}%`;
         sub.replaceChildren(h('bdi', null, m.sub?.(s) || ' '));
         chart(canvas, [{ data: hist[m.hist || o.metric] || hist.cpu, color: c, max: m.max(s) }]);
       },

@@ -10,11 +10,11 @@
 
 :root {
   /* colour roles (Sumi default until the agent's palette arrives) */
-  --paper-rgb: 11, 10, 9;          /* background */
-  --lift-rgb: 22, 21, 19;          /* a panel lifted off the paper */
-  --high-rgb: 34, 32, 30;          /* pressed / selected */
-  --ink-rgb: 205, 196, 186;        /* text: warm bone */
-  --ink-dim-rgb: 150, 143, 136;    /* secondary text */
+  --paper-rgb: 19, 19, 19;         /* background (#131313, the Sumi reference sheet) */
+  --lift-rgb: 27, 27, 27;          /* a panel lifted off the paper */
+  --high-rgb: 36, 36, 36;          /* pressed / selected */
+  --ink-rgb: 227, 227, 227;        /* text: ink (#e3e3e3) */
+  --ink-dim-rgb: 154, 154, 154;    /* secondary text (#9a9a9a) */
   --accent-rgb: 226, 52, 42;       /* the one accent ("sun"/seal) */
   --on-accent-rgb: 255, 255, 255;
   --alert-rgb: 226, 52, 42;
@@ -26,15 +26,15 @@
   --ink: rgb(var(--ink-rgb));
   --ink-dim: rgb(var(--ink-dim-rgb));
   --ink-muted: rgba(var(--ink-rgb), .68);
-  --ink-faint: rgba(var(--ink-rgb), .42);
+  --ink-faint: rgba(var(--ink-rgb), .6);
   --accent: rgb(var(--accent-rgb));
   --on-accent: rgb(var(--on-accent-rgb));
   --alert: rgb(var(--alert-rgb));
 
   /* hairlines and tints: ink at fixed alphas */
-  --line-soft: rgba(var(--ink-rgb), .10);
-  --line-1: rgba(var(--ink-rgb), .18);
-  --line-strong: rgba(var(--ink-rgb), .34);
+  --line-soft: rgba(var(--ink-rgb), .08);
+  --line-1: rgba(var(--ink-rgb), .14);
+  --line-strong: rgba(var(--ink-rgb), .58);
   --tint-5: rgba(var(--ink-rgb), .05);
   --tint-10: rgba(var(--ink-rgb), .10);
   --tint-16: rgba(var(--ink-rgb), .16);

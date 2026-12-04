@@ -71,3 +71,16 @@ public sealed class DeskControlTests
     [InlineData(null, false)]
     public void OnlyRealAddressesReachBluetoothctl(string? mac, bool ok) => Assert.Equal(ok, DeskControl.IsMac(mac));
 }
+
+public sealed class DeskControlAudioTests
+{
+    [Theory]
+    [InlineData("Volume: 0.62", 62, false)]
+    [InlineData("Volume: 1.00 [MUTED]", 100, true)]
+    [InlineData("garbage", null, false)]
+    public void ReadsWpctlVolume(string text, int? level, bool muted) => Assert.Equal((level, muted), DeskControl.ParseWpctlVolume(text));
+
+    [Fact]
+    public void ReadsWpctlDescription() =>
+        Assert.Equal("Echo Dot-GN8", DeskControl.ParseWpctlProp("id 52, type PipeWire:Interface:Node\n  * node.description = \"Echo Dot-GN8\"\n    node.name = \"bluez\"\n", "node.description"));
+}

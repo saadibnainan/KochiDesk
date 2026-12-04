@@ -15,7 +15,9 @@ public sealed partial class DeskControl : IDisposable
     public sealed record Toggle(bool Supported, bool On, string? Detail = null);
     public sealed record Status(
         Toggle Bluetooth, IReadOnlyList<BtDevice> Devices, Toggle Wifi, Toggle Night, Toggle Dnd, Toggle Awake,
-        string? Power, IReadOnlyList<string> Powers, long At);
+        string? Power, IReadOnlyList<string> Powers, long At,
+        Audio? Sound = null, Toggle? Shot = null, Toggle? Record = null);
+    public sealed record Audio(string? Output, string? Input, int? Mic, bool MicMuted);
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(4);
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -23,6 +25,7 @@ public sealed partial class DeskControl : IDisposable
     private long cachedAt;
     private Process? inhibitor;
     private Process? gammastep;
+    private Process? recorder;
 
     /// <summary>The current state, at most a few seconds old (bluetoothctl is slow and the phone polls).</summary>
     public async Task<Status> GetAsync(bool fresh, CancellationToken ct)
@@ -48,9 +51,13 @@ public sealed partial class DeskControl : IDisposable
         var night = ReadNightAsync(ct);
         var dnd = ReadDndAsync(ct);
         var power = ReadPowerAsync(ct);
-        await Task.WhenAll(bt, wifi, night, dnd, power);
+        var sound = ReadAudioAsync(ct);
+        await Task.WhenAll(bt, wifi, night, dnd, power, sound);
         var awake = new Toggle(ToolProcess.Find("systemd-inhibit") is not null, inhibitor is { HasExited: false });
-        return new Status(bt.Result.Toggle, bt.Result.Devices, wifi.Result, night.Result, dnd.Result, awake, power.Result.Current, power.Result.All, Now());
+        var shot = new Toggle(ToolProcess.Find("grim") is not null, false, "screen · grim");
+        var rec = new Toggle(ToolProcess.Find("wf-recorder") is not null, recorder is { HasExited: false }, "wf-recorder");
+        return new Status(bt.Result.Toggle, bt.Result.Devices, wifi.Result, night.Result, dnd.Result, awake, power.Result.Current, power.Result.All, Now(),
+            sound.Result, shot, rec);
     }
 
     private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -166,6 +173,38 @@ public sealed partial class DeskControl : IDisposable
         return new(false, false);
     }
 
+    // ---- audio: default output/input names and the microphone level (wpctl, PipeWire)
+
+    private static async Task<Audio?> ReadAudioAsync(CancellationToken ct)
+    {
+        if (ToolProcess.Find("wpctl") is null) return null;
+        var mic = await Run("wpctl", ct, "get-volume", "@DEFAULT_AUDIO_SOURCE@");
+        var (level, muted) = ParseWpctlVolume(mic ?? "");
+        var output = ParseWpctlProp(await Run("wpctl", ct, "inspect", "@DEFAULT_AUDIO_SINK@") ?? "", "node.description");
+        var input = ParseWpctlProp(await Run("wpctl", ct, "inspect", "@DEFAULT_AUDIO_SOURCE@") ?? "", "node.description");
+        return new Audio(output, input, level, muted);
+    }
+
+    /// <summary>"  * node.description = \"Echo Dot\"" → Echo Dot.</summary>
+    public static string? ParseWpctlProp(string output, string key)
+    {
+        foreach (var line in output.Split('\n'))
+        {
+            var t = line.Trim().TrimStart('*').Trim();
+            if (t.StartsWith(key + " =", StringComparison.Ordinal)) return t[(key.Length + 2)..].Trim().Trim('"');
+        }
+        return null;
+    }
+
+    /// <summary>"Volume: 0.62 [MUTED]" → (62, true).</summary>
+    public static (int? Level, bool Muted) ParseWpctlVolume(string output)
+    {
+        var m = WpctlVolume().Match(output);
+        if (!m.Success) return (null, false);
+        var v = double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        return ((int)Math.Round(v * 100), output.Contains("[MUTED]", StringComparison.Ordinal));
+    }
+
     // ---- power profile
 
     private static async Task<(string? Current, IReadOnlyList<string> All)> ReadPowerAsync(CancellationToken ct)
@@ -206,6 +245,10 @@ public sealed partial class DeskControl : IDisposable
             "night" => await SetNightAsync(on, ct),
             "dnd" => await SetDndAsync(on, ct),
             "awake" => SetAwake(on),
+            "mic" when int.TryParse(value, out var mv) && mv is >= 0 and <= 150 => await Expect(Run("wpctl", ct, "set-volume", "@DEFAULT_AUDIO_SOURCE@", (mv / 100.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)), "PipeWire did not answer."),
+            "mic-mute" => await Expect(Run("wpctl", ct, "set-mute", "@DEFAULT_AUDIO_SOURCE@", on ? "1" : "0"), "PipeWire did not answer."),
+            "shot" => await ShotAsync(ct),
+            "record" => SetRecord(on),
             "power" when value is not null && ProfileName().IsMatch(value) => await Expect(Run("powerprofilesctl", ct, "set", value), "That power profile is not available."),
             _ => "Unknown action.",
         };
@@ -260,6 +303,37 @@ public sealed partial class DeskControl : IDisposable
         return inhibitor is null ? "Could not start systemd-inhibit." : null;
     }
 
+    private static string ShotsDir()
+    {
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) is { Length: > 0 } pics ? pics : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Pictures"), "KochiDesk");
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    /// <summary>A screenshot of the whole screen into ~/Pictures/KochiDesk (a region pick would need someone at the desk).</summary>
+    private static async Task<string?> ShotAsync(CancellationToken ct)
+    {
+        if (ToolProcess.Find("grim") is null) return "grim is not installed.";
+        var file = Path.Combine(ShotsDir(), $"shot-{DateTime.Now:yyyyMMdd-HHmmss}.png");
+        return await Expect(Run("grim", ct, file), "grim could not take the screenshot.");
+    }
+
+    private string? SetRecord(bool on)
+    {
+        if (recorder is { HasExited: false })
+        {
+            try { Process.Start("kill", ["-INT", recorder.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)])?.WaitForExit(2000); recorder.WaitForExit(5000); } catch (Exception) { }
+        }
+        StopProcess(ref recorder);
+        if (!on) return null;
+        var path = ToolProcess.Find("wf-recorder");
+        if (path is null) return "wf-recorder is not installed.";
+        var start = new ProcessStartInfo(path) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = AppPaths.NeutralCwd, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add("-f"); start.ArgumentList.Add(Path.Combine(ShotsDir(), $"record-{DateTime.Now:yyyyMMdd-HHmmss}.mp4"));
+        recorder = Process.Start(start);
+        return recorder is null ? "Could not start wf-recorder." : null;
+    }
+
     private static void StopProcess(ref Process? p)
     {
         try { if (p is { HasExited: false }) p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
@@ -271,6 +345,7 @@ public sealed partial class DeskControl : IDisposable
     {
         StopProcess(ref inhibitor);
         StopProcess(ref gammastep);
+        SetRecord(false);
         gate.Dispose();
     }
 
@@ -278,5 +353,6 @@ public sealed partial class DeskControl : IDisposable
     [GeneratedRegex(@"^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}$")] private static partial Regex MacAddress();
     [GeneratedRegex(@"\((\d{1,3})\)")] private static partial Regex BatteryValue();
     [GeneratedRegex(@"^\s*(\*?)\s*([a-z][a-z-]{1,30}):\s*$")] private static partial Regex ProfileLine();
+    [GeneratedRegex(@"Volume:\s*([0-9]+(?:\.[0-9]+)?)")] private static partial Regex WpctlVolume();
     [GeneratedRegex(@"^[a-z][a-z-]{1,30}$")] private static partial Regex ProfileName();
 }
