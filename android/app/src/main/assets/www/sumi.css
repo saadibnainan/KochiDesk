@@ -699,3 +699,5 @@ html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414,
 .rr .rr-freq b { font: 400 clamp(36px, 13cqh, 76px)/1 var(--f-mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--accent); text-shadow: 0 0 14px rgba(var(--accent-rgb), .35); }
 .rr .rr-freq small { font: 500 12px var(--f-mono); letter-spacing: .16em; color: var(--ink-dim); }
 .rr .rr-name { font-size: clamp(20px, 7cqh, 40px) !important; margin-top: 6px; }
+/* StandBy Sumi: the Now playing column only while something plays (or the option is on); otherwise it is gone */
+.sbx[data-face="sumi"]:not(.with-media) .sbx-media { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
