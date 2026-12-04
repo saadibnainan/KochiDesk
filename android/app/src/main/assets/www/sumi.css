@@ -742,3 +742,7 @@ html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414,
 .sbx[data-face="sumi"]:not(#_) .sbx-ly-time { top: var(--sm-top); right: var(--sm-x); transform: none; font: 500 max(2.4cqh, 10px)/1 var(--f-mono) !important; letter-spacing: .16em; color: var(--ink-dim) !important; }
 .sbx[data-face="sumi"].with-media:not(#_) .sbx-ly-time { right: calc(var(--sm-col) + var(--sm-x)); }
 .sbx[data-face="sumi"]:not(#_) .sbx-lyrics .ly-line.now { color: var(--accent) !important; }
+/* a larger Sumi clock (same face, same seconds rule beside it): more of the height, still clear of the row below */
+.sbx[data-face="sumi"]:not(#_) .sbs { top: calc(var(--sm-top) + 2cqh) !important; bottom: calc(var(--sm-bot) + 8cqh) !important; }
+.sbx[data-face="sumi"]:not(#_):not(#__) .sbs-time { font-size: min(76cqh, 37cqw); }
+.sbx[data-face="sumi"].with-media:not(#_):not(#__) .sbs-time { font-size: min(72cqh, 27.5cqw); }
