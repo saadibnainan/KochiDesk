@@ -51,7 +51,7 @@ public static class WebViewDoctor
     public static string? Diagnose(string? webView, string? model = null)
     {
         if (Parse(webView) is not { } w || w.Major >= MinMajor) return null;
-        var who = string.IsNullOrWhiteSpace(model) ? "The phone" : model.Trim();
+        var who = CleanModel(model) ?? "The phone";
         var how = w.Package.StartsWith("com.android.chrome", StringComparison.OrdinalIgnoreCase)
             || w.Package.StartsWith("com.chrome.", StringComparison.OrdinalIgnoreCase)
             ? "Update Google Chrome from Google Play (it provides WebView on this device)."
@@ -71,6 +71,14 @@ public static class WebViewDoctor
             if (Diagnose(p.WebView, p.Model) is { } problem) return problem;
         }
         return null;
+    }
+
+    /// <summary>The phone's model header as safe log/UI text: printable characters only, at most 40, or null.</summary>
+    internal static string? CleanModel(string? model)
+    {
+        if (string.IsNullOrWhiteSpace(model)) return null;
+        var s = new string(model.Where(c => !char.IsControl(c)).Take(40).ToArray()).Trim();
+        return s.Length == 0 ? null : s;
     }
 
     private static bool IsValidPackage(string pkg)
