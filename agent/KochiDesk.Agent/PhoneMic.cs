@@ -49,7 +49,7 @@ public sealed class PhoneMic : BackgroundService
 #if WINDOWS
         return (name, latency, buffer) => new WasapiPcmOutput(name, latency, buffer);
 #else
-        return null;
+        return OperatingSystem.IsLinux() ? (_, latency, buffer) => new PulsePcmOutput(latency, buffer) : null;
 #endif
     }
 
@@ -251,6 +251,8 @@ public sealed class PhoneMic : BackgroundService
                     var c = _cfg.Get().PhoneMic;
                     Buffer.Configure(c.LatencyMs, c.MaxBufferMs, c.Gain);
                     var want = c.Enabled ? (c.Endpoint ?? "").Trim() : "";
+                    // Linux has no VB-Cable to pick: the agent's own virtual microphone is the output
+                    if (c.Enabled && want.Length == 0 && OperatingSystem.IsLinux()) want = PulsePcmOutput.Description;
                     if (output is not null && (output.Faulted || want != name || c.LatencyMs != latency))
                     {
                         if (output.Faulted) _log.LogWarning("phone mic: playback on {Device} stopped; reopening", output.DeviceName);

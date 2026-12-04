@@ -481,6 +481,18 @@ app.MapPost("/api/phone-mic/mute", (bool? muted, PhoneMic mic) =>
     if (muted is null) mic.Toggle(); else mic.SetMuted(muted.Value);
     return Results.Json(new { muted = mic.Muted });
 });
+// On/off from the phone itself (the Shortcuts page's "Phone mic" key): the phone's own microphone, so the phone may switch
+// it. On Linux the agent provides the virtual microphone; on Windows an output device must have been set up first.
+app.MapPost("/api/phone-mic/enable", (bool? on, ConfigStore cfg, PhoneMic mic) =>
+{
+    var c = cfg.Get();
+    var want = on ?? !c.PhoneMic.Enabled;
+    if (want && !OperatingSystem.IsLinux() && string.IsNullOrWhiteSpace(c.PhoneMic.Endpoint))
+        return Results.Json(new { error = "Set up the phone mic in the computer's settings first." }, statusCode: 409);
+    c.PhoneMic.Enabled = want;
+    var err = cfg.Save(System.Text.Json.JsonSerializer.Serialize(c, ConfigStore.WriteOpts));
+    return err is null ? Results.Json(new { mic = mic.Snapshot(), enabled = want }) : Results.Json(new { error = err }, statusCode: 409);
+});
 // Set up: the only way the mic starts (the user presses it in the settings page; local port only).
 app.MapPost("/api/phone-mic/setup", async (ConfigStore cfg, CancellationToken ct) =>
 {

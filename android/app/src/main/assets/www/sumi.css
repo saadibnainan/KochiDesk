@@ -612,3 +612,23 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 /* StandBy Sumi, focus running: the phase as a mono accent label under the name tag, in the clock column */
 .sbx[data-face="sumi"]:not(#_) .sbx-phase { position: absolute; top: calc(var(--sm-top) + 5cqh); left: var(--sm-x); margin: 0; min-height: 0; max-width: 50cqw;
   text-align: start; font: 500 max(2.4cqh, 10px)/1 var(--f-mono) !important; letter-spacing: .16em; text-transform: uppercase; color: var(--accent) !important; }
+
+/* ===== Phone mic (widgets/phone-mic.js): one big cell, a live level, mute ===== */
+.pmic { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 4px 6px; }
+.pmic-k { font: 500 10.5px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); }
+.pmic-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 16px;
+  background: transparent; color: var(--ink); border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); text-align: start;
+  transition: background var(--t-move) var(--ease), border-color var(--t-move) var(--ease), transform var(--t-snap) var(--ease); }
+.pmic-main:active { transform: scale(.98); }
+.pmic-ic { font-size: 26px; line-height: 1; color: var(--ink-dim); }
+.pmic-name { font: 400 clamp(22px, 4.5vh, 34px)/1 var(--f-display); letter-spacing: -.02em; }
+.pmic.on .pmic-main { border-color: var(--accent); background: rgba(var(--accent-rgb), .12); }
+.pmic.on .pmic-main .pmic-k, .pmic.on .pmic-ic { color: var(--accent); }
+.pmic.on.muted .pmic-main { border-color: var(--line-strong); background: rgba(var(--ink-rgb), .05); }
+.pmic-meter { height: 3px; background: rgba(var(--ink-rgb), .1); overflow: hidden; }
+.pmic-fill { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform 120ms linear; }
+.pmic-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pmic-note { font: 400 11px/1.3 var(--f-mono); color: var(--ink-dim); min-width: 0; }
+.pmic-mute { flex: none; height: 34px; padding: 0 14px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-panel); background: transparent;
+  color: var(--ink); font: 500 11px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; }
+.pmic [hidden] { display: none !important; }

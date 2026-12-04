@@ -117,6 +117,7 @@ public static class Lan
         || path == "/api/controls/state" || path == "/api/controls/listen" || path.StartsWithSegments("/api/controls/radio-logo") || path.StartsWithSegments("/api/controls/command") || path.StartsWithSegments("/api/controls/obs")
         // Desk Control (the quick settings widget): the state and its actions; the desktop's own tools answer them.
         || path.StartsWithSegments("/api/desk")
+        || (path.StartsWithSegments("/api/phone-mic") && !path.StartsWithSegments("/api/phone-mic/setup"))
         // Desktop mirror (the workspaces widget): read the compositor's workspaces and switch to one. The same prefix
         // carries the notifications mirror (/api/wm/notifications) for the desk-notifs widget.
         || path.StartsWithSegments("/api/wm")
