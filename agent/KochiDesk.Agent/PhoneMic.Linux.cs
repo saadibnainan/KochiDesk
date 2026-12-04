@@ -95,5 +95,9 @@ internal sealed class PulsePcmOutput : IPcmOutput
         _pacat.Dispose();
         if (ToolProcess.Find("pactl") is { } pactl && Pactl(pactl, "get-default-source")?.Trim() == SourceName && !string.IsNullOrEmpty(_previousDefault))
             Pactl(pactl, "set-default-source", _previousDefault);
+        // leave nothing behind in the audio graph while the mic is off
+        if (ToolProcess.Find("pactl") is { } p2)
+            foreach (var line in (Pactl(p2, "list", "short", "modules") ?? "").Split('\n').Reverse())
+                if (line.Contains(SinkName, StringComparison.Ordinal) && line.Split('\t')[0] is { Length: > 0 } id) Pactl(p2, "unload-module", id);
     }
 }
