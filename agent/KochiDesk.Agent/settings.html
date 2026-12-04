@@ -483,6 +483,9 @@ nav a.on::before { color: var(--accent); }
   .deck { --cols: 3 !important; }
 }
 </style>
+<link rel="stylesheet" href="/panel/tokens.css">
+<link rel="stylesheet" href="/panel/settings-sumi.css">
+<script src="/panel/settings-sumi.js" defer></script>
 </head>
 <body>
 <header id="hdr">
@@ -1260,6 +1263,7 @@ function changed() {
   $('save').disabled = !dirty;
   $('revert').disabled = !dirty;
   $('hdr').classList.toggle('is-dirty', dirty);
+  globalThis.kdSumi?.changed(cfg, saved);
   $('json').value = JSON.stringify(cfg, null, 2);
   queuePreview();
 }

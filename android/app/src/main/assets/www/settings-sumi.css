@@ -1,0 +1,121 @@
+/* KochiDesk settings, Sumi layer (settings-sumi.js adds the rail, search and the pending-changes panel). Loaded after
+   settings.html's own styles and tokens.css: it maps that page's variables onto the Sumi tokens, so every existing
+   control takes the desktop's palette, then restyles the frame after the Ryoku Hub. */
+
+:root.sumi {
+  --bg: var(--paper); --panel: transparent; --panel-2: var(--paper-lift); --line: var(--line-1); --text: var(--ink);
+  --muted: var(--ink-dim); --accent: var(--ink); --accent-ink: var(--paper); --danger: var(--alert); --ok: rgb(var(--ok-rgb));
+  --warn: var(--accent); --shadow: none; color-scheme: dark;
+}
+:root.sumi[data-light] { color-scheme: light; }
+.sumi body { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--f-ui); }
+.sumi ::selection { background: var(--accent-20); }
+
+/* ---- header: a hairline bar; the title lives in the rail now */
+.sumi header { background: var(--paper); backdrop-filter: none; border-bottom: var(--hair) solid var(--line-soft); padding: 10px 28px; gap: 12px; }
+.sumi header > img, .sumi header > h1 { display: none; }
+.sumi .btn { background: transparent; border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); font: 500 12px/1 var(--f-mono);
+  letter-spacing: var(--track-label); text-transform: uppercase; padding: 10px 14px; transition: background var(--t-move) var(--ease), border-color var(--t-move) var(--ease), transform var(--t-snap) var(--ease); }
+.sumi .btn:hover { border-color: var(--line-strong); background: var(--tint-5); }
+.sumi .btn:active { transform: scale(.97); }
+.sumi .btn.primary { background: var(--ink); color: var(--paper); border-color: transparent; }
+.sumi .btn.sm { padding: 6px 10px; font-size: 11px; }
+.sumi .btn.danger { color: var(--alert); }
+.sumi .icon-btn { background: transparent; border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); }
+.sumi .pill { background: transparent; border: var(--hair) solid var(--line-1); border-radius: var(--r-pill); font: 500 11px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px; }
+.sumi .pill.on i { box-shadow: none; }
+.sumi .dirty { font: 500 11px/1 var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; }
+.sumi .dirty-dot { background: var(--accent); }
+.sumi .is-dirty #save::before { border-color: var(--accent); border-radius: var(--r-panel); }
+
+/* ---- search */
+.sm-search { display: flex; align-items: center; gap: 8px; flex: 0 1 340px; height: 36px; padding: 0 10px; border: var(--hair) solid var(--line-1);
+  border-radius: var(--r-panel); color: var(--ink-dim); transition: border-color var(--t-move) var(--ease); }
+.sm-search:focus-within { border-color: var(--line-strong); }
+.sm-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--ink); font: 14px var(--f-ui); }
+.sm-search kbd { font: 500 10px/1 var(--f-mono); letter-spacing: .1em; color: var(--ink-faint); border: var(--hair) solid var(--line-soft); border-radius: var(--r-inner); padding: 4px 5px; }
+.sm-searching main section { display: block !important; }
+.sm-searching main section > h2, .sm-searching main section > .lead { display: none; }
+.sm-miss { display: none !important; }
+.sm-empty { font: 500 12px var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); margin: 8px 0 20px; }
+.sm-empty[hidden] { display: none; }
+
+/* ---- layout: a 248px rail, the page, room on the right for the pending panel */
+.sumi .layout { grid-template-columns: 248px minmax(0, 1fr); gap: 0; max-width: none; padding: 0; }
+.sumi nav#nav { position: sticky; top: 57px; height: calc(100vh - 57px); padding: 24px 0 20px; gap: 1px; border-right: var(--hair) solid var(--line-soft); overflow-y: auto; }
+.sumi nav#nav a { border-radius: 0; padding: 10px 24px; color: var(--ink-dim); border-left: 2px solid transparent; font-size: 14.5px;
+  transition: background var(--t-move) var(--ease), color var(--t-move) var(--ease), border-color var(--t-move) var(--ease); }
+.sumi nav#nav a:hover { background: var(--tint-5); color: var(--ink); }
+.sumi nav#nav a.on { background: var(--paper-lift); color: var(--ink); border: 0; border-left: 2px solid var(--ink); box-shadow: none; font-weight: 500; }
+.sm-brand { display: flex !important; align-items: center; gap: 10px; padding: 0 24px 22px !important; border-left: 0 !important; background: none !important; color: var(--ink) !important; }
+.sm-brand img { display: block; border-radius: var(--r-inner); }
+.sm-brand-name { font: 400 22px/1 var(--f-display); letter-spacing: -.01em; }
+.sm-brand .ver { margin-left: auto; font: 500 10px var(--f-mono); color: var(--ink-faint); }
+.sm-group { display: block; padding: 14px 24px 6px; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); }
+.sm-status { margin-top: auto; padding: 16px 24px 0; }
+
+.sumi main { padding: 32px 40px 120px; min-width: 0; max-width: 1100px; }
+.sumi h2 { font: 400 40px/1.05 var(--f-display); letter-spacing: -.02em; margin: 0 0 6px; }
+.sumi .lead { color: var(--ink-dim); max-width: 68ch; }
+.sumi .card { background: transparent; border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); box-shadow: none; padding: 18px 20px; position: relative; }
+.sumi .card h3 { font: 500 11px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 16px; }
+.sumi .card h3::before { content: "// "; opacity: .6; }
+.sumi .field label { font: 500 11px/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dim); }
+.sumi .hint { color: var(--ink-dim); }
+.sumi .opt-section { border-top-color: var(--line-soft); font-family: var(--f-mono); color: var(--ink-faint); }
+.sumi :is(input[type=text], input[type=number], input[type=url], input[type=password], input[type=search]:not(.sm-search input), input:not([type]), select, textarea) {
+  background: transparent; border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); color: var(--ink); transition: border-color var(--t-move) var(--ease); }
+.sumi :is(input, select, textarea):focus { border-color: var(--line-strong); outline: none; box-shadow: 0 0 0 2px var(--accent-20); }
+.sumi select option { background: var(--paper-lift); color: var(--ink); }
+.sumi input[type=checkbox], .sumi input[type=radio], .sumi input[type=range] { accent-color: var(--accent); }
+.sumi a { color: var(--ink); }
+.sumi :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- pending changes (the Hub's diff panel) */
+.sm-diff { position: fixed; right: 24px; bottom: 24px; z-index: 30; width: 320px; max-height: 60vh; display: flex; flex-direction: column; gap: 12px;
+  padding: 18px; background: var(--paper); border: var(--hair) solid var(--line-strong); border-radius: var(--r-panel);
+  animation: sm-diff-in var(--t-page) var(--ease-out) both; }
+.sm-diff[hidden] { display: none; }
+@keyframes sm-diff-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.sm-diff-head { font: 500 11px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); }
+.sm-diff-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; }
+.sm-diff-row { font-size: 13.5px; }
+.sm-diff-path { font: 400 11.5px var(--f-mono); color: var(--ink-dim); word-break: break-all; }
+.sm-diff-val { word-break: break-word; }
+.sm-diff-val s { color: var(--ink-faint); }
+.sm-diff-val b { font-weight: 500; }
+.sm-diff-more { font: 500 11px var(--f-mono); color: var(--ink-faint); }
+.sm-diff-actions { display: flex; gap: 8px; }
+.sm-btn { flex: 1; height: 40px; border-radius: var(--r-panel); border: var(--hair) solid var(--line-strong); background: none; color: var(--ink);
+  font: 500 12px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: transform var(--t-snap) var(--ease), background var(--t-move) var(--ease); }
+.sm-btn:hover { background: var(--tint-5); }
+.sm-btn:active { transform: scale(.97); }
+.sm-btn.primary { background: var(--ink); color: var(--paper); border-color: transparent; font-weight: 600; }
+
+@media (max-width: 900px) {
+  .sumi .layout { grid-template-columns: 1fr; }
+  .sumi nav#nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: var(--hair) solid var(--line-soft); padding: 8px; }
+  .sm-group, .sm-status { display: none; }
+  .sm-diff { left: 12px; right: 12px; width: auto; }
+}
+
+/* ---- the brand link has no nav icon */
+.sm-brand::before { display: none !important; }
+/* ---- search hides whatever is not a matching card (editors, grids, leads) */
+.sm-searching main section > :not(.card) { display: none !important; }
+.sm-searching main > .sm-empty { display: block; }
+
+/* ---- layout editor: a ruled sheet with hairline widgets (the mockup's canvas) */
+.sumi .phone { background: var(--paper); border: var(--hair) solid var(--line-1); border-radius: var(--r-panel); box-shadow: none; padding: 14px; }
+.sumi .canvas { background-image: linear-gradient(var(--line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: calc(100% / 12) calc(100% / 6); }
+.sumi .canvas .cell { background: transparent; border-radius: var(--r-inner); }
+.sumi .canvas .wb { background: var(--paper-lift); border: var(--hair) solid var(--line-strong); border-radius: var(--r-inner); color: var(--ink);
+  transition: border-color var(--t-move) var(--ease), background var(--t-move) var(--ease); }
+.sumi .canvas .wb:hover { border-color: var(--ink-dim); }
+.sumi .canvas .wb.sel, .sumi .canvas .wb.on, .sumi .canvas .wb[aria-selected=true] { border-color: var(--ink); background: var(--paper-high); }
+.sumi .canvas .wb :is(.nm, .name, b, span) { font-family: var(--f-mono); letter-spacing: .12em; text-transform: uppercase; font-size: 11px; }
+.sumi .preview { border-radius: var(--r-inner); }
+.sumi .seg { border-radius: var(--r-panel); border-color: var(--line-1); }
+.sumi .seg button { background: transparent; font: 500 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; padding: 8px 12px; }
+.sumi .seg button.on { background: var(--ink); color: var(--paper); }
