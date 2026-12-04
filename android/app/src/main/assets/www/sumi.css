@@ -534,3 +534,28 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 .rr > .w-title { display: none; }
 .rr-dial { height: clamp(64px, 30cqh, 130px); }
 .rr-st { top: 14px; font-size: 11px; }
+
+/* ===== AI usage, retro (widgets/quota-vu.js): analog VU meters behind glass, in the theme's ink ===== */
+.vu { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 4px 6px; container-type: size; }
+.vu-k { font: 500 10.5px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); }
+.vu-head { display: flex; justify-content: space-between; }
+.vu-meters { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+.vu-cell { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.vu-glass { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 8px; border: var(--hair) solid var(--line-1); border-radius: var(--r-panel);
+  background: radial-gradient(120% 90% at 50% 100%, rgba(var(--ink-rgb), .09), rgba(var(--ink-rgb), .02) 70%); box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), .06); }
+.vu-face { width: 100%; height: 100%; max-height: 100%; overflow: visible; }
+.vu-arc { fill: none; stroke: rgba(var(--ink-rgb), .55); stroke-width: 1.2; }
+.vu-tick { stroke: rgba(var(--ink-rgb), .55); stroke-width: 1.2; }
+.vu-num { font: 500 8px var(--f-mono); fill: var(--ink-dim); text-anchor: middle; }
+.vu-mark { font: 400 15px var(--f-display); fill: rgba(var(--ink-rgb), .35); text-anchor: middle; letter-spacing: .1em; }
+.vu-red { stroke: var(--accent); fill: var(--accent); }
+.vu-arc.vu-red { fill: none; stroke-width: 3; }
+.vu-needle { transform-box: view-box; transform-origin: 100px 110px; transition: transform 900ms cubic-bezier(.16, 1.12, .24, 1); }
+.vu-needle line { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.vu-needle circle { fill: var(--paper-lift); stroke: var(--line-strong); }
+.vu-read { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.vu-pct { font: 400 clamp(22px, 11cqh, 40px)/1 var(--f-display); letter-spacing: -.02em; color: var(--ink); }
+.vu-cell.hot .vu-pct { color: var(--accent); }
+.vu-reset { font: 400 11px var(--f-mono); color: var(--ink-dim); }
+@media (prefers-reduced-motion: reduce) { .vu-needle { transition: none; } }
+.vu-num.vu-red { stroke: none; }
