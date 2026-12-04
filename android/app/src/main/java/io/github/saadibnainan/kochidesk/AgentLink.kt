@@ -88,7 +88,7 @@ class AgentLink(private val context: Context) {
     private fun savePcs(list: List<Pc>, active: String?) {
         pcs = list
         activeId = active
-        prefs.edit().putString("pcs", JSONArray().apply { list.forEach { put(it.json()) } }.toString()).putString("active", active).apply()
+        prefs.edit().putString("pcs", JSONArray().apply { for (pc in list) put(pc.json()) }.toString()).putString("active", active).apply()
     }
 
     internal fun activePc(): Pc? = pcs.firstOrNull { it.id == activeId } ?: pcs.firstOrNull()
@@ -97,7 +97,7 @@ class AgentLink(private val context: Context) {
     /** The paired computers for the panel: [{"id", "name", "active"}]. */
     fun pcsJson(): String {
         val active = activePc()?.id
-        return JSONArray().apply { pcs.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("active", it.id == active)) } }.toString()
+        return JSONArray().apply { for (pc in pcs) put(JSONObject().put("id", pc.id).put("name", pc.name).put("active", pc.id == active)) }.toString()
     }
 
     /** Makes another paired computer the one used over Wi-Fi. */
@@ -299,7 +299,7 @@ class AgentLink(private val context: Context) {
                     headers: Map<String, String> = emptyMap(), pin: String? = UsbKey.pin(context)): Reply? = try {
         val c = usbConnection(pathAndQuery, pin)
         c.connectTimeout = 400 // refused instantly when no adb reverse tunnel exists
-        headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
+        for ((name, value) in headers) c.setRequestProperty(name, value)
         val r = send(c, method, readTimeout, body, contentType)
         if (r.code == 401) {
             // the agent doesn't know this app's key yet (it reads it over adb within seconds): nothing ran, try Wi-Fi
@@ -345,7 +345,7 @@ class AgentLink(private val context: Context) {
                 c.hostnameVerifier = PINNED_HOSTNAME_VERIFIER // identity is the pinned certificate
                 c.connectTimeout = 1500
                 c.setRequestProperty("Authorization", "Bearer $token")
-                headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
+                for ((name, value) in headers) c.setRequestProperty(name, value)
                 val r = send(c, method, readTimeout, body, contentType)
                 if (target == null) preferredHost = i
                 return r

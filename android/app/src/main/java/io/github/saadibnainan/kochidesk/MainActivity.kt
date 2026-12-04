@@ -574,7 +574,7 @@ class MainActivity : Activity(), SensorEventListener {
         // SVG icon would then run its script in the panel's origin without the CSP sandbox. The image routes need no
         // panel header, so they get a sandbox even if the agent sends none.
         val headers = NO_STORE.toMutableMap()
-        r.headers.forEach { (name, value) -> if (name.lowercase() in PASSED_HEADERS) headers[name] = value }
+        for ((name, value) in r.headers) if (name.lowercase() in PASSED_HEADERS) headers[name] = value
         if (req.url.path in READ_ONLY_IMAGES) {
             if (headers.keys.none { it.equals("Content-Security-Policy", ignoreCase = true) })
                 headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"

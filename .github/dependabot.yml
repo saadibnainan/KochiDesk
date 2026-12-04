@@ -11,3 +11,7 @@ updates:
     directory: /android
     schedule: { interval: monthly }
     open-pull-requests-limit: 3
+    ignore:
+      # AGP 9 needs Gradle 9 and its built-in Kotlin: a migration of its own, not a routine bump
+      - dependency-name: com.android.application
+        update-types: [version-update:semver-major]
