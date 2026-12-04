@@ -689,6 +689,13 @@ html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414,
 .gh-pr { height: auto !important; min-height: 22px; padding: 6px 0 !important; }
 .w-sessions .s-list { grid-template-columns: 1fr !important; }
 .w-sessions .sess { width: 100% !important; max-width: none !important; }
-/* retro radio, many stations: far ones become a small mark on the dial (still tappable) */
-.rr-st.far { font-size: 0 !important; width: 10px; min-width: 10px; padding: 0 !important; }
-.rr-st.far::before { content: ""; display: block; width: 4px; height: 4px; margin: 0 auto; border-radius: 50%; background: rgba(var(--ink-rgb), .35); }
+/* retro radio as an FM band: MHz numerals, one lit mark per station, the frequency as the big readout */
+.rr .rr-num { position: absolute; top: 14%; transform: translateX(-50%); font: 500 clamp(10px, 2.2cqh, 13px)/1 var(--f-mono); letter-spacing: .08em; color: rgba(var(--ink-rgb), .55); pointer-events: none; }
+.rr .rr-st { position: absolute; top: 44%; transform: translateX(-50%); width: 14px !important; min-width: 0 !important; height: 22px; padding: 0 !important; font-size: 0 !important;
+  background: none !important; border: 0 !important; }
+.rr .rr-st::before { content: ""; display: block; width: 2px; height: 12px; margin: 0 auto; background: rgba(var(--ink-rgb), .45); border-radius: 1px; }
+.rr .rr-st.at::before { background: var(--accent); box-shadow: 0 0 6px var(--accent); height: 16px; }
+.rr .rr-freq { display: flex; align-items: baseline; gap: 8px; color: var(--ink); }
+.rr .rr-freq b { font: 400 clamp(36px, 13cqh, 76px)/1 var(--f-mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--accent); text-shadow: 0 0 14px rgba(var(--accent-rgb), .35); }
+.rr .rr-freq small { font: 500 12px var(--f-mono); letter-spacing: .16em; color: var(--ink-dim); }
+.rr .rr-name { font-size: clamp(20px, 7cqh, 40px) !important; margin-top: 6px; }
