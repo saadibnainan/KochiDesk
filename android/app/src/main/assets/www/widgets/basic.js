@@ -119,6 +119,9 @@ W.media = {
       'Internet Radio': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.8 18.5 2a1 1 0 0 1 .7 1.9L10.8 7H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2.2zm1.8 5.2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm6 1.5v1.8h4v-1.8h-4zm0 3.2v1.8h4v-1.8h-4z" fill="#38bdf8"/></svg>',
     };
     let artId = -1, volTimer = 0, volumeRelease = 0;
+    // what the user just set wins over the computer's next samples until they agree (or 4 s pass): a sample read
+    // before the tap landed must not flip play/pause back or snap the volume bar to the old level
+    let playHold = null, volHold = null;
     img.addEventListener('load', () => { img.classList.add('on'); setArtColor(averageColor(img)); });
     img.addEventListener('error', () => img.classList.remove('on'));
     box.querySelectorAll('[data-media]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -127,6 +130,7 @@ W.media = {
       if (action === 'playpause' && media) {
         media.posMs = mediaPosMs(media);
         media.playing = !media.playing; // optimistic update
+        playHold = { playing: media.playing, until: Date.now() + 4000 };
         media.at = performance.now();
         box.classList.toggle('playing', media.playing);
       }
@@ -215,6 +219,7 @@ W.media = {
       const toPhone = !!media?.phone, level = vol.value; // bound to what the slider showed when it moved
       volTimer = setTimeout(() => {
         if (!!media?.phone !== toPhone) return; // the source changed meanwhile: this level was not meant for the other device
+        volHold = { level: Number(level), until: Date.now() + 4000 };
         if (toPhone) phoneVolume(Number(level)); else api('/volume?level=' + level, 'POST').catch(() => {});
       }, 120);
     });
@@ -253,7 +258,8 @@ W.media = {
         q('.mute').disabled = (!a || a.canControl === false);
         box.classList.toggle('muted-on', !!a?.muted);
         if (a) {
-          if (!volDragging) { vol.value = a.volume; paintVol(a.volume); }
+          if (volHold && (Date.now() > volHold.until || a.volume === volHold.level)) volHold = null;
+          if (!volDragging && !volHold) { vol.value = a.volume; paintVol(a.volume); }
         } else q('.vol-val').textContent = 'n/a';
         box.classList.toggle('idle', !m);
         box.classList.toggle('phone-song', !!m?.phone); // its own song needs no computer: the offline message stays off it
@@ -272,6 +278,8 @@ W.media = {
           if (artId !== 0) { artId = 0; img.classList.remove('on'); setArtColor(null); }
           return;
         }
+        if (playHold && (Date.now() > playHold.until || m.playing === playHold.playing)) playHold = null;
+        if (playHold && m.playing !== playHold.playing) { m.posMs = mediaPosMs(m); m.at = performance.now(); m.playing = playHold.playing; }
         box.classList.toggle('playing', m.playing);
         // a player that reports no length (Firefox/YouTube over MPRIS gives no position either) gets no
         // progress bar instead of one frozen at 0:00 / 0:00
@@ -319,7 +327,9 @@ W.stat = {
     const canvas = h('canvas');
     const lbl = h('div', 't-label', tp(m.label));
     const val = h('b', null, '—'), unit = h('small'), sub = h('div', 't-sub', ' ');
-    box.append(canvas, lbl, h('div', 't-val', val, unit), sub);
+    const bar = h('div', 't-bar'), fill = h('div', 't-bar-fill');
+    bar.append(fill);
+    box.append(canvas, lbl, h('div', 't-val', val, unit), bar, sub);
     if (o.metric === 'cpu' || o.metric === 'ram') bindProcessLink(box, o.metric === 'cpu' ? 'cpu' : 'mem');
     return {
       update() {
@@ -330,6 +340,7 @@ W.stat = {
         unit.textContent = u;
         const pctVal = m.pct?.(s);
         lbl.textContent = pctVal != null && m.label === 'RAM' ? `${tp('RAM')} (${Math.round(pctVal)}%)` : tp(m.label);
+        if (fill) fill.style.width = `${pctVal != null ? Math.max(0, Math.min(100, pctVal)) : 0}%`;
         sub.replaceChildren(h('bdi', null, m.sub?.(s) || ' '));
         chart(canvas, [{ data: hist[m.hist || o.metric] || hist.cpu, color: c, max: m.max(s) }]);
       },

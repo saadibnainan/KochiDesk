@@ -238,6 +238,8 @@ public sealed class LyricsServiceTests : IDisposable
     [InlineData("Artist - Song [Lyrics]", "", "Song", "Artist")]
     [InlineData("Song - Remastered 2011", "The Beatles", "Song - Remastered 2011", "The Beatles")]
     [InlineData("Song (Live)", "Band - Topic", "Song (Live)", "Band")]
+    // the artist last, as many channels write it
+    [InlineData("Shoroter Shesh Thekey - Pritom Hasan [Official Music Video]", "Pritom Hasan", "Shoroter Shesh Thekey", "Pritom Hasan")]
     public void TitlesAreCleanedForTheSearch(string title, string artist, string expectedTitle, string expectedArtist)
     {
         var (t, a) = LyricsService.CleanQuery(title, artist);

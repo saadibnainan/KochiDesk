@@ -117,6 +117,12 @@ builder.Services.AddSingleton<HomeAssistant>();
 builder.Services.AddSingleton<AppConsole>();
 builder.Services.AddSingleton<Dictation>();
 builder.Services.AddSingleton<SpectrumAnalyzer>();
+builder.Services.AddSingleton<ThemeSource>();
+builder.Services.AddSingleton<DeskControl>();
+builder.Services.AddSingleton<WmControl>();
+// Desktop notifications mirror: a passive dbus-monitor listener, reaped when the agent stops
+builder.Services.AddSingleton<NotificationMirror>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<NotificationMirror>());
 AddMonitor<SystemMonitor>(builder.Services);
 AddMonitor<MediaMonitor>(builder.Services);
 AddMonitor<QuotaMonitor>(builder.Services);
@@ -155,6 +161,22 @@ app.MapGet("/api/controls/state", async (ControlDeck deck, CancellationToken ct)
 app.MapPost("/api/controls/command/{kind}", async (string kind, string? id, string? op, int? value, bool? muted,
     string? lease, ControlDeck deck, CancellationToken ct) => Results.Json(await deck.Act(kind, id, op, value, muted, lease, ct)));
 app.MapGet("/api/controls/listen", async (HttpResponse response, ControlDeck deck, CancellationToken ct) => await deck.Listen(response, ct));
+// Desk Control: the computer's quick settings (Bluetooth, Wi-Fi, night light, do not disturb, keep awake, power profile)
+app.MapGet("/api/desk", async (bool? fresh, DeskControl desk, CancellationToken ct) => Results.Json(await desk.GetAsync(fresh == true, ct)));
+app.MapPost("/api/desk/{action}", async (string action, string? value, DeskControl desk, CancellationToken ct) =>
+{
+    var error = await desk.ApplyAsync(action, value, ct);
+    return error is null ? Results.Json(await desk.GetAsync(true, ct)) : Results.Json(new { error }, statusCode: 409);
+});
+// Desktop mirror: the compositor's workspaces (Hyprland, niri, sway) and switching to one
+app.MapGet("/api/wm", async (bool? fresh, WmControl wm, CancellationToken ct) => Results.Json(await wm.GetAsync(fresh == true, ct)));
+app.MapPost("/api/wm/focus", async (string? id, WmControl wm, CancellationToken ct) =>
+{
+    var error = await wm.FocusAsync(id, ct);
+    return error is null ? Results.Json(await wm.GetAsync(true, ct)) : Results.Json(new { error }, statusCode: 409);
+});
+// Desktop notifications: the last twenty Notify calls on the session bus (read-only)
+app.MapGet("/api/wm/notifications", (NotificationMirror mirror) => Results.Json(mirror.Get()));
 app.MapPost("/api/controls/capture", (ControlDeck deck) => Results.Json(deck.CaptureProfile()));
 app.MapGet("/api/controls/task-output/{id}", (string id, ControlDeck deck) => Results.Text(deck.TaskOutput(id), "text/plain"));
 app.MapGet("/api/controls/radio-logo", async (string? id, ControlDeck deck, HttpContext ctx, CancellationToken ct) =>
@@ -273,7 +295,7 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
     var hosts = Lan.Addresses();
     var fingerprint = Lan.Fingerprint(lanCert);
     var link = PairingCodes.Link(Environment.MachineName, fingerprint, lanCfg.Port, hosts, code);
-    var apk = $"https://github.com/ersinkoc/phonebox/releases/download/v{AppPaths.Version}/KochiDesk-{AppPaths.Version}.apk";
+    var apk = $"https://github.com/saadibnainan/KochiDesk/releases/download/v{AppPaths.Version}/KochiDesk-{AppPaths.Version}.apk";
     return Results.Json(new
     {
         enabled = true,
@@ -346,6 +368,8 @@ app.MapGet("/panel/{*file}", (string? file, HttpRequest req) =>
         ".woff2" => "font/woff2",
         ".ttf" => "font/ttf",
         ".otf" => "font/otf",
+        ".svg" => "image/svg+xml",
+        ".png" => "image/png",
         _ => "application/octet-stream",
     };
     return AppPaths.Resource("www/" + file) is { } s ? Results.Stream(s, type) : Results.NotFound();
@@ -457,12 +481,32 @@ app.MapPost("/api/phone-mic/mute", (bool? muted, PhoneMic mic) =>
     if (muted is null) mic.Toggle(); else mic.SetMuted(muted.Value);
     return Results.Json(new { muted = mic.Muted });
 });
+// On/off from the phone itself (the Shortcuts page's "Phone mic" key): the phone's own microphone, so the phone may switch
+// it. On Linux the agent provides the virtual microphone; on Windows an output device must have been set up first.
+app.MapPost("/api/phone-mic/enable", async (bool? on, ConfigStore cfg, PhoneMic mic, CancellationToken ct) =>
+{
+    var c = cfg.Get();
+    var want = on ?? !c.PhoneMic.Enabled;
+    // Linux: the first switch-on fetches the official scrcpy-server (SHA-256 checked) and turns the mic on itself
+    if (want && OperatingSystem.IsLinux())
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(1) };
+        var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.MicOutputs(cfg), (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
+        return r.Ok ? Results.Json(new { mic = mic.Snapshot(), enabled = true, message = r.Message })
+            : Results.Json(new { error = r.Message }, statusCode: 409);
+    }
+    if (want && !OperatingSystem.IsLinux() && string.IsNullOrWhiteSpace(c.PhoneMic.Endpoint))
+        return Results.Json(new { error = "Set up the phone mic in the computer's settings first." }, statusCode: 409);
+    c.PhoneMic.Enabled = want;
+    var err = cfg.Save(System.Text.Json.JsonSerializer.Serialize(c, ConfigStore.WriteOpts));
+    return err is null ? Results.Json(new { mic = mic.Snapshot(), enabled = want }) : Results.Json(new { error = err }, statusCode: 409);
+});
 // Set up: the only way the mic starts (the user presses it in the settings page; local port only).
 app.MapPost("/api/phone-mic/setup", async (ConfigStore cfg, CancellationToken ct) =>
 {
-    if (!OperatingSystem.IsWindows()) return Results.Json(new PhoneDeviceSetup.Result(false, "The phone mic needs Windows."));
+    if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()) return Results.Json(new PhoneDeviceSetup.Result(false, "The phone mic needs Windows or Linux."));
     using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(1) };
-    var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.PlaybackDevices, (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
+    var r = await PhoneDeviceSetup.SetupMicAsync(cfg, PhoneDeviceSetup.MicOutputs(cfg), (url, t) => PhoneDeviceSetup.DownloadAsync(http, url, t), ct);
     return Results.Json(r);
 });
 app.MapPost("/api/phone/open", async (AdbReverse adb) => { await adb.OpenPanelAsync(); return Results.Ok(); });
@@ -541,6 +585,8 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true)
         toggles = Shortcuts.States(sp.GetRequiredService<ConfigStore>().Get(), push, sp.GetRequiredService<AudioControl>()),
         cycles = Shortcuts.CycleStates(sp.GetRequiredService<ConfigStore>().Get()),
         phoneMic = sp.GetRequiredService<PhoneMic>().PhoneState(),
+        // the panel's colours (Settings › Display › Theme): the desktop's palette, or a built-in scheme
+        theme = sp.GetRequiredService<ThemeSource>().Current(),
     };
 }
 
@@ -850,7 +896,7 @@ app.MapGet("/api/config", (ConfigStore cfg, HttpRequest req, ShortcutIconUploads
 // The panel's wallpaper (Settings › Display). The panel asks with ?v=<revision>, so the picture may be kept for good.
 app.MapGet("/api/wallpaper", (WallpaperStore wallpaper, HttpResponse res, string? v) =>
 {
-    if (wallpaper.Read() is not { } found) return Results.NotFound();
+    if (wallpaper.Read() is not { } found) return Results.NoContent(); // none set: the settings page asks on every load, and a 404 showed as a console error
     // kept for good only when these very bytes are the revision asked for (the revision is their hash): an upload
     // between the config and this request must not leave the new picture cached under the old revision's address
     res.Headers.CacheControl = v == WallpaperStore.ContentRevision(found.Bytes).ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -976,7 +1022,7 @@ app.MapGet("/api/apps/icon", async (string id, AppCatalog apps, HttpResponse res
 {
     if (await apps.IconAsync(id, ct) is not { } png) return Results.NotFound();
     res.Headers.CacheControl = "private, max-age=86400"; // icons do not change; the phone may keep them
-    return Results.File(png, "image/png");
+    return Results.File(png, apps.IconContentType(id)); // Linux may hand over the theme's SVG
 });
 app.MapPost("/api/apps/open", (string id, AppCatalog apps) =>
     apps.Open(id) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
@@ -1207,3 +1253,4 @@ public partial class Program
             ? KeySender.AccessibilityHint
             : "The shortcut failed. The agent log on the computer has the details.";
 }
+

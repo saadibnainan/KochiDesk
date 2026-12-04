@@ -77,7 +77,7 @@ The phone app is signed with the KochiDesk key; a genuine build has this certifi
 
 ## Fonts
 
-The app ships free fonts only (Inter, Nunito, Oswald, Fredoka, all SIL OFL). The StandBy and font-picker styles can
+The app ships free fonts only (Fraunces, Space Grotesk, JetBrains Mono, Inter, Nunito, Oswald, Fredoka, all SIL OFL). The StandBy and font-picker styles can
 also use fonts you are licensed to use yourself (for example Nothing's NType/Ndot): put the files in `private-fonts/`
 (git-ignored) and build with `scripts/build.sh --private-fonts`. Such a build is for you only; never share it.
 

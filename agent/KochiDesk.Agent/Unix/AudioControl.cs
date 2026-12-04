@@ -146,6 +146,15 @@ public sealed partial class AudioControl
     /// <summary>Whether the write that SetOnThisSystem makes for this level also unmutes: macOS always does, wpctl above 0.</summary>
     private static bool ClearsMute(int level) => OperatingSystem.IsMacOS() || (Sh.Which("wpctl") is not null && level > 0);
 
+    internal const int RaiseStep = 7, RaiseStepMs = 180;
+
+    private static int? CurrentWpctlLevel()
+    {
+        var o = Sh.RunWithTimeout(2000, "wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@");
+        var m = o is null ? null : System.Text.RegularExpressions.Regex.Match(o, @"Volume:\s*([0-9.]+)");
+        return m is { Success: true } && double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? (int)Math.Round(v * 100) : null;
+    }
+
     /// <summary>Sets the volume on this system; the level reached (null when it failed).</summary>
     private static int? SetOnThisSystem(int level)
     {
@@ -155,11 +164,20 @@ public sealed partial class AudioControl
             if (MacAudioProbe.SetVolume(level) is { } reached) return reached;
             return Sh.RunWithTimeout(SetTimeoutMs, "osascript", "-e", $"set volume output volume {level} without output muted") is not null ? level : null;
         }
+        // desktop shells with "ear protection" (Ryoku/illogical-impulse: audio.protection) undo any rise larger than
+        // ~10 % in one change, which made big slider moves snap back: climb in steps they accept
+        if (Sh.Which("wpctl") is not null && CurrentWpctlLevel() is { } from && level - from > RaiseStep)
+            for (var v = from + RaiseStep; v < level; v += RaiseStep)
+            {
+                if (Sh.RunWithTimeout(SetTimeoutMs, "wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", (v / 100.0).ToString("0.00", CultureInfo.InvariantCulture)) is null) break;
+                Thread.Sleep(RaiseStepMs);
+            }
         var ok = Sh.Which("wpctl") is not null
             ? Sh.RunWithTimeout(SetTimeoutMs, "wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", (level / 100.0).ToString("0.00", CultureInfo.InvariantCulture)) is not null
               && (level == 0 || Sh.RunWithTimeout(SetTimeoutMs, "wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0") is not null)
             : Sh.RunWithTimeout(SetTimeoutMs, "pactl", "set-sink-volume", "@DEFAULT_SINK@", $"{level}%") is not null;
-        return ok ? level : null;
+        // report what the output really ended on (a shell may still have held a step back), not what was asked
+        return ok ? (Sh.Which("wpctl") is not null && CurrentWpctlLevel() is { } got ? got : level) : null;
     }
 
     /// <summary>

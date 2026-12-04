@@ -142,6 +142,16 @@ public class ConfigTests
     }
 
     [Fact]
+    public void AmbientStandByWaitsTenMinutesByDefaultAndTheWaitIsClamped()
+    {
+        Assert.Equal(10, Load("{}").Display.AmbientMin);
+        Assert.Equal(1440, Load("""{ "display": { "ambientMin": 99999 } }""").Display.AmbientMin);
+        Assert.Equal(0, Load("""{ "display": { "ambientMin": -5 } }""").Display.AmbientMin);
+        Assert.Equal(0, Load("""{ "display": { "ambientMin": 0 } }""").Display.AmbientMin); // off stays off
+        Assert.Equal(3, Load("""{ "display": { "ambientMin": 3 } }""").Display.AmbientMin);
+    }
+
+    [Fact]
     public void UnreachableNightScreenIsOffByDefaultAndDelayIsClamped()
     {
         var defaults = Load("{}").Display;
@@ -538,6 +548,15 @@ public class LanTests
     [InlineData("/api/run/terminal", true)]
     [InlineData("/api/apps", true)]
     [InlineData("/api/apps/open", true)]
+    // Desk Control: the phone reads /api/desk and posts /api/desk/{action}; without both the widget stayed empty
+    [InlineData("/api/desk", true)]
+    [InlineData("/api/desk/power", true)]
+    [InlineData("/api/deskfoo", false)]
+    // Desktop mirror: the workspaces widget reads /api/wm and switches with /api/wm/focus
+    [InlineData("/api/wm", true)]
+    [InlineData("/api/wm/focus", true)]
+    // Desktop notifications mirror (the desk-notifs widget)
+    [InlineData("/api/wm/notifications", true)]
     [InlineData("/api/feeds", true)]
     [InlineData("/api/feeds/open", true)]
     [InlineData("/api/photos", true)]
@@ -859,12 +878,12 @@ public class Hour12ConfigTests
 public class PageBarConfigTests
 {
     [Theory]
-    [InlineData("{}", "dots", "bottom")]
+    [InlineData("{}", "bar", "bottom")]
     [InlineData("""{"display":{"pageBar":"bar","pageBarSide":"left"}}""", "bar", "left")]
     [InlineData("""{"display":{"pageBar":"auto","pageBarSide":"right"}}""", "auto", "right")]
     [InlineData("""{"display":{"pageBar":"hidden"}}""", "hidden", "bottom")]
-    [InlineData("""{"display":{"pageBar":"sideways","pageBarSide":"top"}}""", "dots", "bottom")]
-    [InlineData("""{"display":{"pageBar":null,"pageBarSide":null}}""", "dots", "bottom")]
+    [InlineData("""{"display":{"pageBar":"sideways","pageBarSide":"top"}}""", "bar", "bottom")]
+    [InlineData("""{"display":{"pageBar":null,"pageBarSide":null}}""", "bar", "bottom")]
     public void APageBarSettingThePanelDoesNotKnowIsSavedAsTheDefault(string inputJson, string bar, string side)
     {
         var path = Path.Combine(Path.GetTempPath(), $"kochidesk-pagebar-{Guid.NewGuid():N}.json");

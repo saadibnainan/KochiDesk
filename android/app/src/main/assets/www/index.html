@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>KochiDesk</title>
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="controls.css">
 <link rel="stylesheet" href="appearance.css">
+<link rel="stylesheet" href="sumi.css">
 </head>
 <body>
 <!-- Pages and widgets are built by main.js and widgets/*.js from the layout designed in the agent's settings page. -->
@@ -63,10 +65,36 @@
 </div>
 <div id="navChip"><button id="ncGo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg><b id="ncText"></b><small id="ncWhy"></small></button><button id="ncX" data-i18n-aria="panel.dismiss" aria-label="Dismiss"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 
+<!-- command palette: apps and pages in one fuzzy search, opened from the page rail or Ctrl/Cmd K (palette.js) -->
+<div id="palette" hidden>
+  <div class="pal-card" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="pal-head">
+      <svg class="pal-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg>
+      <input id="palInput" type="text" placeholder="Search apps and pages" aria-label="Search apps and pages" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <button id="palClose" class="pal-esc" type="button" aria-label="Close the command palette">Close</button>
+    </div>
+    <div class="pal-list" id="palList" role="listbox" aria-label="Results"></div>
+    <div class="pal-foot"><span>↑↓ move</span><span>↵ open</span><span>esc close</span></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <div id="offline"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M12 20h.01M2 2l20 20"/></svg><span data-i18n="panel.pcNotConnected">PC not connected</span></div>
 <div id="wake" hidden><button type="button" data-i18n="panel.wake">Wake the PC</button><span class="note" role="status"></span></div>
 <div id="night"><div id="nClock">--:--</div><div id="nDate"></div></div>
+
+<!-- ambient StandBy (display.ambientMin): after a long quiet spell, a true-black clock with the next timer or countdown
+     and the AI sessions waiting; a touch, a notification or a permission prompt wakes the panel. main.js renders it. -->
+<div id="ambient" hidden aria-hidden="true">
+  <div class="amb-face">
+    <div class="amb-clock"><span class="amb-time" id="ambTime">--:--</span><span class="amb-ap" id="ambAp"></span></div>
+    <div class="amb-date" id="ambDate"></div>
+  </div>
+  <div class="amb-foot">
+    <div class="amb-item" id="ambNext" hidden><span class="amb-k">Next</span><span class="amb-v" id="ambNextV"></span></div>
+    <div class="amb-item" id="ambAi" hidden><span class="amb-k">AI</span><span class="amb-v" id="ambAiV"></span></div>
+  </div>
+</div>
 
 <div id="webviewWarn" hidden role="status" style="position:fixed;top:8px;left:8px;right:8px;z-index:90;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(24,20,12,.94);border:1px solid rgba(245,158,11,.45);color:#fde68a;font:12.5px/1.35 system-ui,sans-serif">
   <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>

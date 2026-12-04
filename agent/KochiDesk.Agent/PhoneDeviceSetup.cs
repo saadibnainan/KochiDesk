@@ -84,8 +84,14 @@ public static class PhoneDeviceSetup
         else if (have != c.ServerPath) serverPath = null;
 
         return Save(cfg, version, x => { x.PhoneMic.Enabled = true; x.PhoneMic.ServerPath = serverPath; },
-            "Phone mic is on. Plug the phone in over USB; apps pick the cable's other end (for VB-CABLE: CABLE Output) as their microphone.");
+            OperatingSystem.IsLinux() ? "Phone mic is on: apps see it as \"KochiDesk Phone Mic\" (the default input while on)."
+                : "Phone mic is on. Plug the phone in over USB; apps pick the cable's other end (for VB-CABLE: CABLE Output) as their microphone.");
     }
+
+    /// <summary>The outputs Set up may use: Linux makes its own virtual microphone, so the configured endpoint "exists".</summary>
+    public static Func<IReadOnlyList<string>> MicOutputs(ConfigStore cfg) => OperatingSystem.IsLinux()
+        ? () => [string.IsNullOrWhiteSpace(cfg.Get().PhoneMic.Endpoint) ? new PhoneMicConfig().Endpoint ?? "" : cfg.Get().PhoneMic.Endpoint!]
+        : PlaybackDevices;
 
     /// <summary>The names of the active playback devices.</summary>
     public static IReadOnlyList<string> PlaybackDevices() =>

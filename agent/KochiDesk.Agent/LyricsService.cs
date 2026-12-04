@@ -42,7 +42,7 @@ public sealed partial class LyricsService : IDisposable
         _http = new HttpClient(handler ?? new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(10), AllowAutoRedirect = false })
         {
             BaseAddress = new Uri(Host),
-            Timeout = TimeSpan.FromSeconds(10),
+            Timeout = TimeSpan.FromSeconds(15),
             MaxResponseContentBufferSize = 2 * 1024 * 1024, // a song's lyrics are a few KB; a search answer is a short list
         };
         // LRCLIB asks clients to say who they are
@@ -106,6 +106,14 @@ public sealed partial class LyricsService : IDisposable
             // another lookup failed while this one was under way: wait for the same back-off, without counting a failure
             result = new LyricsResult("error");
             keep = paused.LeftMs;
+        }
+        catch (Exception ex) when (ex is TaskCanceledException or HttpRequestException { StatusCode: null } and not LrclibRefusedException)
+        {
+            // a slow or dropped connection (LRCLIB's search can take over 10 s): this song is tried again in a minute,
+            // and other songs are not held back. Only LRCLIB saying no (429, 5xx) pauses every lookup.
+            _log.LogDebug("lyrics: {Msg}", ex.Message);
+            result = new LyricsResult("error");
+            keep = FirstBackoffMs;
         }
         catch (Exception ex)
         {
@@ -307,6 +315,12 @@ public sealed partial class LyricsService : IDisposable
             {
                 a = left;
                 t = right;
+            }
+            // "Song - Artist" (many channels put the artist last): the right part names the channel's artist
+            else if (a.Length > 0 && left.Length > 0 && (right.Contains(a, StringComparison.OrdinalIgnoreCase) || a.Contains(right, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Spaces().Replace(right, ""), Spaces().Replace(a, ""), StringComparison.OrdinalIgnoreCase)))
+            {
+                t = left;
             }
         }
         return (Spaces().Replace(t, " ").Trim(), Spaces().Replace(a, " ").Trim());

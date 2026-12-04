@@ -13,10 +13,19 @@ import { D, LOCALE, cfg, chime, fmtClock, darkRoom, clockPeriod, emo, gotoPageRe
 import { W } from '../registry.js';
 import { EXTRA_FACES } from './standby-faces.js';
 
-const FACES = ['playful', 'tall', 'flip', 'vapor', 'disk', 'dial', 'blocks'];
+const FACES = ['sumi', 'playful', 'tall', 'flip', 'vapor', 'disk', 'dial', 'blocks'];
 const FACE_NAME = { playful: 'Playful', tall: 'Tall', flip: 'Flip', vapor: 'Vapor', disk: 'Flip-disk', dial: 'Dial', blocks: 'Blocks' };
 // Colour choices per face (iOS system colours). playful: [main, overlap tone]; tall: [digits].
 const PALETTES = {
+  // sumi: [colon and seconds rule]; seal is Sumi's accent red
+  sumi: [
+    { id: 'seal', name: 'Seal', c: ['#e2342a'] },
+    { id: 'bone', name: 'Bone', c: ['#cdc4ba'] },
+    { id: 'blue', name: 'Blue', c: ['#7aacf4'] },
+    { id: 'green', name: 'Green', c: ['#7ee05a'] },
+    { id: 'amber', name: 'Amber', c: ['#f5a524'] },
+    { id: 'rose', name: 'Rose', c: ['#c4746e'] },
+  ],
   playful: [
     { id: 'coral', name: 'Coral', c: ['#eb6a59', '#f08f84'] },
     { id: 'blue', name: 'Blue', c: ['#0a62c0', '#52a2ea'] },
@@ -99,9 +108,21 @@ const DRIFT_MS = 120_000;
 const EDIT_IDLE_MS = 8000;
 // Font picker (the whole app): stored on the phone, applied as html[data-font] (style.css "font picker"). The default is
 // the iPhone look (Inter, the free stand-in for SF Pro); the picker sits in the StandBy editor ("Aa").
-const FONTS = [['iphone', 'iPhone'], ['nothing', 'Nothing'], ['rounded', 'Rounded'], ['android', 'Android']];
+const FONTS = [['sumi', 'Sumi'], ['iphone', 'iPhone'], ['nothing', 'Nothing'], ['rounded', 'Rounded'], ['android', 'Android']];
 // localStorage directly, not main.js's store: this module runs before main.js has finished initialising (it imports us)
-const fontNow = () => { let f = 'iphone'; try { f = JSON.parse(localStorage.getItem('pb-font')) || f; } catch (_) {} return FONTS.some(([id]) => id === f) ? f : 'iphone'; };
+// Sumi (the app's own type: tokens.css) is the default; "iphone" was the default before it, so a phone still on it moves
+// over once — a font picked on purpose (Nothing, Rounded, Android) stays
+const fontNow = () => {
+  let f = 'sumi';
+  try {
+    f = JSON.parse(localStorage.getItem('pb-font')) || f;
+    if (f === 'iphone' && !localStorage.getItem('pb-font-sumi')) { f = 'sumi'; localStorage.setItem('pb-font', '"sumi"'); }
+    localStorage.setItem('pb-font-sumi', '1');
+    // 2.0.0: the redesign is the mockup's type, so every phone starts on Sumi once; the "Aa" picker can change it again
+    if (!localStorage.getItem('pb-font-sumi-2')) { f = 'sumi'; localStorage.setItem('pb-font', '"sumi"'); localStorage.setItem('pb-font-sumi-2', '1'); }
+  } catch (_) {}
+  return FONTS.some(([id]) => id === f) ? f : 'sumi';
+};
 const saveFont = (f) => { try { localStorage.setItem('pb-font', JSON.stringify(f)); } catch (_) {} };
 export function applyFont(id = fontNow()) {
   document.documentElement.dataset.font = id;
@@ -193,7 +214,9 @@ W.standby = {
     const o = ctx.o || {};
     const id = ctx.w?.id || 'standby';
     const faceKey = `standby-face:${id}`, pomoKey = `standby-pomo:${id}`, logKey = `standby-log:${id}`;
-    let face = FACES.includes(store.get(faceKey, null)) ? store.get(faceKey, null) : (FACES.includes(o.face) ? o.face : 'playful');
+    let face = FACES.includes(store.get(faceKey, null)) ? store.get(faceKey, null) : (FACES.includes(o.face) ? o.face : 'sumi');
+    // the Sumi redesign: move every panel to the Sumi face once; a face picked after that stays
+    if (!store.get('pb-face-sumi', false)) { store.set('pb-face-sumi', true); face = 'sumi'; store.set(faceKey, 'sumi'); }
     const tone = ['brutal', 'honest', 'encouraging'].includes(o.tone) ? o.tone : 'brutal';
     const conf = {
       workMin: Math.max(1, +o.workMin || 25), shortMin: Math.max(1, +o.shortMin || 5),
@@ -342,12 +365,7 @@ W.standby = {
       root.style.setProperty('--sb-b', c[1] || c[0]);
       root.style.setProperty('--sb-tall', face === 'tall' ? (isBreak ? c[1] : c[0]) : c[1] || c[0]);
       altFace?.color(c[0], face === 'vapor' ? (red ? c[1] : isBreak ? '#ffffff' : pal.c[1]) : c[1]);
-      // one theme across every page: the StandBy colour is the app's accent (rings, charts, labels, shortcut icons)
-      const de = document.documentElement.style, acc = face === 'playful' ? (pal.c[1] || pal.c[0]) : pal.c[0];
-      globalThis.__sbxAccent = acc; // main.js uses it when it (re)applies the display settings
-      de.setProperty('--accent', acc);
-      de.setProperty('--theme-accent', acc);       // hex on purpose: charts append an alpha suffix to it
-      de.setProperty('--theme-accent-2', pal.c[0]);
+      // the app's accent comes from the theme (tokens.css, state.theme): the StandBy colour stays on StandBy
     };
     let editing = false, editTimer = 0;
     const renderEditor = () => {
@@ -395,17 +413,19 @@ W.standby = {
       if (altFace) { alt.append(altFace.el); altFace.set(lastStr, false); }
     };
     // the dial fills the stage down to the pill row: its date goes to the top-right corner, level with the name tag
+    // the text that differs per face (Sumi's labels), redone after create() has defined render/renderQuota
+    const refreshText = () => queueMicrotask(() => { try { lastMinute = -1; render(); renderQuota(); } catch (_) {} });
     const placeDate = (f) => {
-      const corner = f === 'dial';
+      const corner = f === 'dial' || f === 'sumi';
       dateLine.classList.toggle('sbx-date-corner', corner);
       const home = corner ? root : main;
       if (dateLine.parentNode !== home) home.append(dateLine);
     };
     const setFace = (f, animate) => {
       face = f;
-      if (!animate) { root.dataset.face = f; placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); return; }
+      if (!animate) { root.dataset.face = f; refreshText(); placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); return; }
       root.classList.add('sbx-swap');
-      setTimeout(() => { root.dataset.face = f; placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); root.classList.remove('sbx-swap'); }, 220);
+      setTimeout(() => { root.dataset.face = f; refreshText(); placeDate(f); mountAlt(f); applyColor(); if (editing) renderEditor(); root.classList.remove('sbx-swap'); }, 220);
     };
     setFace(face, false);
 
@@ -473,10 +493,21 @@ W.standby = {
     stage.addEventListener('pointercancel', () => { y0 = null; clearTimeout(holdTimer); });
 
     // ------------------------------------------------ media
-    let lastPlaying = 0, shown = null;
+    let lastPlaying = 0, shown = null, lastTouch = Date.now(), lastTrack = '';
+    const CALM_MS = 120000; // playing and untouched this long: the column calms down to artwork and title
+    // any touch on StandBy wakes the column at once
+    root.addEventListener('pointerdown', () => { lastTouch = Date.now(); root.classList.remove('m-calm'); }, { capture: true, passive: true });
     const syncMedia = () => {
       const now = Date.now();
       if (media && media.playing) lastPlaying = now;
+      // behaviour rules, as classes the stylesheet animates: paused, calm, a focus timer leading, a new track
+      root.classList.toggle('m-paused', !!media && !media.playing);
+      root.classList.toggle('m-calm', !!media?.playing && now - lastTouch > CALM_MS);
+      root.classList.toggle('m-focus', !!pomo && !pomo.pausedAt);
+      root.classList.toggle('m-night', !!isNight);
+      const track = media ? `${media.app}\n${media.title}` : '';
+      if (track && track !== lastTrack && lastTrack) { root.classList.remove('m-new'); void root.offsetWidth; root.classList.add('m-new'); }
+      lastTrack = track;
       const show = !!media && (media.playing || now - lastPlaying < MEDIA_LINGER_MS) && o.media !== false;
       if (show !== shown) {
         // the hidden panel gets no updates (see update()): bring it up to date before it slides in
@@ -539,14 +570,14 @@ W.standby = {
         setText(ap, '');
         setText(phaseEl, pomo.pausedAt ? 'Paused · tap to resume'
           : `${PHASE_LABEL[p.kind]}${p.kind === 'work' ? ` · ${p.block}/${conf.cycles}` : ''}`);
-        setText(focusBtn, '■ Stop');
+        setText(focusBtn, root.dataset.face === 'sumi' ? 'stop' : '■ Stop');
       } else {
         const H = now.getHours(), h12 = hour12();
         const hh = h12 ? String(H % 12 || 12) : pad(H);
         setDigits((hh.length === 1 ? ' ' : '') + hh + pad(now.getMinutes()));
         setText(ap, h12 ? clockPeriod(now) : '');
         setText(phaseEl, '');
-        setText(focusBtn, `▶ Focus ${conf.workMin}`);
+        setText(focusBtn, root.dataset.face === 'sumi' ? `${conf.workMin} min` : `▶ Focus ${conf.workMin}`);
       }
       // a running session keeps the panel out of the night screen until it ends or is paused
       globalThis.__sbxFocusing = !!p && !pomo.pausedAt;
@@ -558,7 +589,9 @@ W.standby = {
         lastMinute = minute;
         setText(dayEl, now.toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '').toUpperCase());
         setText(dateEl, ' ' + now.getDate());
-        setText(dateLine, now.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }));
+        setText(dateLine, root.dataset.face === 'sumi'
+          ? `${now.toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '')} ${pad(now.getDate())} ${now.toLocaleDateString(LOCALE, { month: 'short' }).replace('.', '')} · ${'日月火水木金土'[now.getDay()]}`
+          : now.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }));
       }
     };
     let wxIconKey = null;
@@ -569,6 +602,7 @@ W.standby = {
       if (!l) return;
       if (wxIconKey !== l.icon) { wxIconKey = l.icon; wxIc.replaceChildren(emo(l.icon)); }
       setText(wxNow, l.temp);
+      wxBtn.dataset.label = String(cfg.weather?.city || '').split(',')[0].toUpperCase();
       const feels = D.weather?.current?.apparent_temperature;
       wxFeels.hidden = feels == null;
       setText(wxFeelsN, feels != null ? `${wxDeg(feels)}°` : '');
@@ -592,6 +626,11 @@ W.standby = {
         const pct = Math.round(lim.percent);
         const color = pct >= 90 ? '#ff453a' : pct >= 70 ? '#ff9f0a' : '#30d158';
         const name = String(p.id).split('@')[0] === 'claude' ? '✳' : (p.name || p.id).slice(0, 1);
+        if (root.dataset.face === 'sumi') {
+          const bar = h('span', 'sbx-ai-bar', h('i'));
+          bar.firstChild.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+          return h('span', 'sbx-ai-item', h('span', 'sbx-lbl', String(p.name || p.id).split('@')[0].toUpperCase()), h('b', '', `${pct}%`), bar);
+        }
         return h('span', 'sbx-ai-item', ring(pct, color), h('span', 'sbx-ai-ic', name), h('b', '', `${pct}%`),
           h('span', 'sbx-ai-reset', untilWords((lim.resetsAt || 0) - Date.now())));
       });
@@ -633,6 +672,11 @@ W.standby = {
 // a clock with options.face = "playful" | "tall" becomes the StandBy clock; any other clock is unchanged.
 const plainClock = W.clock.create;
 W.clock.create = function (box, ctx) {
-  if (FACES.includes(ctx?.o?.face)) { box.classList.add('w-standby'); return W.standby.create(box, ctx); }
+  if (FACES.includes(ctx?.o?.face)) {
+    box.classList.add('w-standby');
+    // StandBy stays on true black (OLED) whatever the theme's paper is: the page around it too
+    requestAnimationFrame(() => box.closest('.page')?.classList.add('oled'));
+    return W.standby.create(box, ctx);
+  }
   return plainClock.call(this, box, ctx);
 };

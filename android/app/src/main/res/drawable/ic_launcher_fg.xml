@@ -1,33 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KochiDesk mark: a phone on a desk dock; the K's arms are clock hands. Master: docs/brand/kochidesk-icon.svg -->
+<!-- KochiDesk mark: 机 ("desk") in a seal-red hanko. Master: docs/brand/kochidesk-icon.svg (glyph: Noto Serif CJK, SIL OFL) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="0.074"
-        android:scaleY="0.074"
-        android:translateX="16.1"
-        android:translateY="13.8">
-        <!-- dock -->
-        <path android:fillColor="#2A3441"
-            android:pathData="M286,700H738L790,790Q796,804 780,804H244Q228,804 234,790Z" />
-        <!-- phone -->
-        <path android:fillColor="#0B0F14" android:strokeColor="#E8ECF1" android:strokeWidth="36"
-            android:pathData="M232,300H792A104,104 0,0 1,896 404V568A104,104 0,0 1,792 672H232A104,104 0,0 1,128 568V404A104,104 0,0 1,232 300Z" />
-        <path android:fillColor="#E8ECF1"
-            android:pathData="M185,486a15,15 0,1 0,30 0a15,15 0,1 0,-30 0z" />
-        <!-- K: stem + clock hands -->
-        <path android:strokeColor="#E8ECF1" android:strokeWidth="50" android:strokeLineCap="round"
-            android:pathData="M412,384V588" />
-        <path android:strokeColor="#F5A524" android:strokeWidth="50" android:strokeLineCap="round"
-            android:pathData="M412,486L548,398" />
-        <path android:strokeColor="#F5A524" android:strokeWidth="38" android:strokeLineCap="round"
-            android:pathData="M412,486L640,588" />
-        <path android:fillColor="#F5A524"
-            android:pathData="M376,486a36,36 0,1 0,72 0a36,36 0,1 0,-72 0z" />
-        <path android:fillColor="#0B0F14"
-            android:pathData="M400,486a12,12 0,1 0,24 0a12,12 0,1 0,-24 0z" />
+    <path android:fillColor="#E2342A"
+        android:pathData="M33,30H75A3,3 0,0 1,78 33V75A3,3 0,0 1,75 78H33A3,3 0,0 1,30 75V33A3,3 0,0 1,33 30Z" />
+    <group android:translateX="54" android:translateY="54" android:scaleX="0.03553" android:scaleY="-0.03553">
+        <group android:translateX="-502.5" android:translateY="-378.5">
+            <path android:fillColor="#EDE6DC" android:pathData="M483 763V413C483 220 462 52 316 -77L328 -87C553 34 575 225 575 414V735H728V26C728 -32 740 -55 807 -55H852C943 -55 976 -39 976 -3C976 15 969 25 946 37L942 166H930C921 118 907 56 899 42C894 34 889 33 884 32C879 32 870 32 859 32H837C823 32 821 38 821 53V721C844 724 855 730 863 738L765 820L717 763H590L483 805ZM192 844V610H35L43 581H175C149 432 101 277 29 162L42 151C103 210 153 278 192 354V-85H211C245 -85 283 -66 283 -55V478C314 437 346 378 352 330C430 263 514 421 283 498V581H427C441 581 451 586 453 597C421 631 364 682 364 682L313 610H283V803C310 807 317 816 320 831Z" />
+        </group>
     </group>
 </vector>

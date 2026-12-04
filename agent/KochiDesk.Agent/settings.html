@@ -483,6 +483,9 @@ nav a.on::before { color: var(--accent); }
   .deck { --cols: 3 !important; }
 }
 </style>
+<link rel="stylesheet" href="/panel/tokens.css">
+<link rel="stylesheet" href="/panel/settings-sumi.css">
+<script src="/panel/settings-sumi.js" defer></script>
 </head>
 <body>
 <header id="hdr">
@@ -491,7 +494,7 @@ nav a.on::before { color: var(--accent); }
   <span class="pill" id="phone"><i></i><span data-i18n="s.phoneStatus">Phone…</span></span>
   <button class="btn sm upd-top" id="updTop" hidden></button>
   <div class="spacer"></div>
-  <select id="langSel" data-i18n-title="lang.label" title="Language" aria-label="Language" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:12.5px;max-width:160px"></select>
+  <select id="langSel" class="sm-lang" data-i18n-title="lang.label" title="Language" aria-label="Language"></select>
   <span class="dirty" role="status" data-i18n-title="s.unsavedChanges" title="Unsaved changes"><i class="dirty-dot"></i><span data-i18n="s.unsavedChanges">Unsaved changes</span></span>
   <button class="btn primary" id="restartBtn" hidden title="Wi-Fi settings change after a restart" data-i18n="s.restartApply" data-i18n-title="s.restartApplyTitle">Restart to apply</button>
   <button class="btn" id="openPhone" data-i18n="s.openOnPhone">Open on phone</button>
@@ -680,8 +683,7 @@ nav a.on::before { color: var(--accent); }
           <div class="field" style="margin:0"><label data-i18n="lang.label">Language</label>
             <select data-bind="display.language" id="displayLangSel"></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.theme">Theme</label>
-            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option></select></div>
-          <div class="field" style="margin:0"><label data-i18n="s.display.accent">Accent colour</label><input type="color" data-bind="display.accent" style="width:56px;height:36px;padding:2px"></div>
+            <select data-bind="display.theme"><option value="desktop" data-i18n="s.display.theme.desktop">Follow the desktop</option><option value="sumi" data-i18n="s.display.theme.sumi">Sumi (ink black)</option><option value="bone" data-i18n="s.display.theme.bone">Bone</option><option value="neon" data-i18n="s.display.theme.neon">Neon</option><option value="paper" data-i18n="s.display.theme.paper">Paper (light)</option><option value="aizome" data-i18n="s.display.theme.aizome">Aizome (indigo)</option><option value="matcha" data-i18n="s.display.theme.matcha">Matcha (green)</option><option value="kinari" data-i18n="s.display.theme.kinari">Kinari (light)</option></select></div>
           <label class="check" style="margin-bottom:8px"><input type="checkbox" data-bind="display.artTint"> <span data-i18n="s.display.artTint">Tint the background with the album art</span></label>
         </div>
         <div class="field" style="max-width:640px"><label data-i18n="s.display.wallpaper">Wallpaper</label>
@@ -745,6 +747,8 @@ nav a.on::before { color: var(--accent); }
         <label class="check"><input type="checkbox" data-bind="display.pixelShift"> <span data-i18n="s.oled.pixelShift">Move the panel by a few pixels every 2 minutes, and the night clock around the screen</span></label>
         <div class="field" style="max-width:420px;margin-top:8px"><label data-i18n="s.oled.idleDim">Dim the panel after (minutes without a touch, 0 = never)</label><input type="number" min="0" max="1440" data-bind="display.idleDimMin" data-type="int">
           <span class="hint" data-i18n="s.oled.idleDimHint">A touch brightens it again without pressing anything; so do a page switch, a notification and a permission prompt.</span></div>
+        <div class="field" style="max-width:420px;margin-top:8px"><label data-i18n="s.oled.ambient">Ambient StandBy after (minutes without a touch, 0 = never)</label><input type="number" min="0" max="1440" data-bind="display.ambientMin" data-type="int">
+          <span class="hint" data-i18n="s.oled.ambientHint">The panel falls back to a true-black clock with the next timer or countdown and the AI sessions waiting. A touch, a page switch, a notification or a permission prompt brings it back.</span></div>
       </div>
 
       <div class="card">
@@ -1261,6 +1265,7 @@ function changed() {
   $('save').disabled = !dirty;
   $('revert').disabled = !dirty;
   $('hdr').classList.toggle('is-dirty', dirty);
+  globalThis.kdSumi?.changed(cfg, saved);
   $('json').value = JSON.stringify(cfg, null, 2);
   queuePreview();
 }
@@ -3738,7 +3743,7 @@ async function loadInfo() {
 // hand-trimmed paste in Apply JSON — gets the same defaults a fresh load does before anything renders.
 function fillDefaults() {
   cfg.libreHardwareMonitorPort ??= 8085;
-  cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.lan ??= { enabled: false, port: 8776 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
+  cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.lan ??= { enabled: false, port: 8776 }; cfg.updates ??= { auto: true, repo: 'saadibnainan/KochiDesk' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
   cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
   cfg.internet = { weather: false, aiUsage: false, radio: false, lyrics: false, ...cfg.internet };
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: false, openOnConnect: true,
@@ -3821,7 +3826,7 @@ $('openPhone').onclick = async () => {
 $('cityBtn').onclick = searchCity;
 function renderUpdate(u) {
   const s = u.status;
-  $('updRepo').textContent = cfg.updates?.repo || 'ersinkoc/phonebox';
+  $('updRepo').textContent = cfg.updates?.repo || 'saadibnainan/KochiDesk';
   const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
   $('updInfo').replaceChildren(
     ...line(t('s.adv.agent'), s.agentVersion + (s.agentUpdate ? ` → ${s.latest}` : ' ' + t('s.adv.upToDate')) + (u.installed ? '' : ' · ' + t('s.adv.notInstalledCopy'))),
@@ -3895,7 +3900,7 @@ async function refreshWallpaper() {
   try {
     const res = await fetch('/api/wallpaper?v=' + Date.now(), { cache: 'no-store' });
     if (mine !== wallpaperRefresh) return;
-    if (!res.ok) throw new Error();
+    if (!res.ok || res.status === 204) throw new Error();
     const blob = await res.blob();
     if (mine !== wallpaperRefresh) return;
     if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);

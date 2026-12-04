@@ -14,10 +14,17 @@ import './widgets/lyrics.js';
 import './widgets/sky.js';
 import './widgets/web.js';
 import './widgets/controls.js';
+import './widgets/desk.js';
+import './widgets/quota-vu.js';
+import './widgets/phone-mic.js';
+import './retro-icons.js';
+import './widgets/workspaces.js';
+import './widgets/notifs.js';
 import './widgets/console.js';
 import './widgets/dictate.js';
 import './widgets/keyboard.js';
 import './widgets/spectrum.js';
+import { closePalette, initPalette, openPalette, paletteOpen } from './palette.js';
 
 // KochiDesk desk panel. Pages are grids of widgets, designed in the agent's settings page.
 // A phone is 12 × 6. A tablet keeps the 12 columns and adds rows, so the page holds more widgets.
@@ -83,7 +90,7 @@ export const FALLBACK_PAGES = [{
 export const DEFAULT_CFG = {
   weather: { city: 'Tallinn', lat: 59.437, lon: 24.745, unit: 'celsius', model: '' },
   night: { enabled: true, start: '00:30', end: '07:30', brightness: 0.02 },
-  display: { showSeconds: true, idleReturnSec: 90, vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, pageBar: 'dots', pageBarSide: 'bottom' },
+  display: { showSeconds: true, idleReturnSec: 90, vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, pageBar: 'dots', pageBarSide: 'bottom', ambientMin: 10 },
   opencode: { alwaysCountdownSec: 10 },
   pages: FALLBACK_PAGES,
   shortcuts: [],
@@ -247,6 +254,13 @@ export function en(text) {
    Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
    granted, provided that the above copyright notice and this permission notice appear in all copies. */
 const ICONS = {
+  'terminal': 'm4 17 6-6-6-6|M12 19h8',
+  'code': 'm16 18 6-6-6-6|m8 6-6 6 6 6',
+  'activity': 'M22 12h-4l-3 9L9 3l-3 9H2',
+  'arrow-right': 'M5 12h14|m12 5 7 7-7 7',
+  'mic': 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z|M19 10v2a7 7 0 0 1-14 0v-2|M12 19v3',
+  'bluetooth': 'm7 7 10 10-5 5V2l5 5L7 17',
+  'wifi': 'M12 20h.01|M2 8.82a15 15 0 0 1 20 0|M5 12.859a10 10 0 0 1 14 0|M8.5 16.429a5 5 0 0 1 7 0',
   x: 'M18 6 6 18M6 6l12 12',
   hourglass: 'M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2',
   wifiOff: 'M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M12 20h.01M2 2l20 20',
@@ -260,6 +274,7 @@ const ICONS = {
   'log-out': 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4|M10 17l-5-5 5-5|M5 12h12',
   'chevron-down': 'm6 9 6 6 6-6',
   'chevron-right': 'm9 18 6-6-6-6',
+  'search': 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z|m21 21-4.3-4.3',
   'arrow-left': 'M19 12H5|M12 19l-7-7 7-7',
   'screen-share': 'M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3|M8 21h8|M12 17v4|M17 8l5-5|M17 3h5v5',
   'screen-share-off': 'M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3|M8 21h8|M12 17v4|M22 3l-5 5|M17 3l5 5',
@@ -487,7 +502,12 @@ export const ago = (ts) => { const d = Date.now() - ts; return d < 60_000 ? t('t
 export const r1 = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toString());
 export const fmtMem = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' ' + tp('GB') : Math.round(mb) + ' ' + tp('MB'));
 export const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-export const color = (c) => (c && c.startsWith('--') ? cssVar(c) : c);
+// token colours come out of the stylesheet as rgb()/rgba(); charts append a hex alpha, so hand them #rrggbb
+const rgbToHex = (v) => {
+  const m = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(v || '');
+  return m ? '#' + [m[1], m[2], m[3]].map((n) => (+n).toString(16).padStart(2, '0')).join('') : v;
+};
+export const color = (c) => (c && c.startsWith('--') ? rgbToHex(cssVar(c)) : c);
 
 export let toastTimer = 0;
 export function toast(msg, kind = '', title = '', seconds = 2.6) {
@@ -514,7 +534,7 @@ export function chart(canvas, series, opts = {}) {
   const [g, w, hh, dpr] = sizeCanvas(canvas);
   g.clearRect(0, 0, w, hh);
   if (opts.grid) {
-    g.strokeStyle = 'rgba(255,255,255,0.06)';
+    g.strokeStyle = cssVar('--line-soft') || 'rgba(255,255,255,0.06)';
     g.lineWidth = 1;
     for (let i = 1; i < 4; i++) { const y = Math.round((hh * i) / 4) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   }
@@ -611,9 +631,9 @@ export const METRICS = {
     sub: (s) => '↑ ' + rateStr(s.pc?.netUpBps) + (s.ping?.ms != null ? ` · ${Math.round(s.ping.ms)} ms` : '') },
   down: { label: 'DOWNLOAD', name: 'Download', color: '--net', rate: true, max: netMax, val: (s) => s.pc?.netDownBps },
   up: { label: 'UPLOAD', name: 'Upload', color: '--up', rate: true, max: netMax, val: (s) => s.pc?.netUpBps },
-  ping: { label: 'PING', name: 'Ping', color: '#38bdf8', unit: 'ms', max: () => Math.max(50, ...hist.ping) * 1.2, val: (s) => s.ping?.ms,
+  ping: { label: 'PING', name: 'Ping', color: '--up', unit: 'ms', max: () => Math.max(50, ...hist.ping) * 1.2, val: (s) => s.ping?.ms,
     sub: (s) => (s.ping ? tpv('avg {avg} ms · loss {loss}%', { avg: s.ping.avgMs ?? '—', loss: s.ping.lossPct }) : '') },
-  gputemp: { label: 'GPU TEMP', name: 'GPU temperature', color: '#f97316', unit: '°C', max: () => 100, hot: [75, 85], val: (s) => gpuOf(s)?.temp,
+  gputemp: { label: 'GPU TEMP', name: 'GPU temperature', color: '--cpu', unit: '°C', max: () => 100, hot: [75, 85], val: (s) => gpuOf(s)?.temp,
     sub: (s) => {
       const g = gpuOf(s);
       if (!g) return tp('No GPU data');
@@ -622,13 +642,13 @@ export const METRICS = {
         g.clock != null ? `${Math.round(g.clock)} MHz` : null].filter(Boolean);
       return detail.length ? detail.join(' · ') : (g.temp != null ? tp('Temperature') : tp('No GPU data'));
     } },
-  hotspot: { label: 'HOT SPOT', name: 'GPU hot spot', color: '#ef4444', unit: '°C', max: () => 110, hot: [90, 100], val: (s) => gpuOf(s)?.hotSpot,
+  hotspot: { label: 'HOT SPOT', name: 'GPU hot spot', color: '--err', unit: '°C', max: () => 110, hot: [90, 100], val: (s) => gpuOf(s)?.hotSpot,
     sub: (s) => {
       const g = gpuOf(s);
       if (g?.hotSpot == null) return tp('needs LibreHardwareMonitor');
       return [g.temp != null ? tpv('Edge {n}°', { n: Math.round(g.temp) }) : null, g.memTemp != null ? tpv('Memory {n}°', { n: Math.round(g.memTemp) }) : null].filter(Boolean).join(' · ');
     } },
-  gpupower: { label: 'GPU POWER', name: 'GPU power', color: '#facc15', unit: (s) => (gpuOf(s)?.power != null ? 'W' : '%'),
+  gpupower: { label: 'GPU POWER', name: 'GPU power', color: '--net', unit: (s) => (gpuOf(s)?.power != null ? 'W' : '%'),
     max: (s) => { const g = gpuOf(s); return g?.power != null ? Math.max(g.powerLimit || 0, ...hist.gpupower, 50) : 100; },
     val: (s) => { const g = gpuOf(s); return g?.power ?? g?.powerPct; },
     sub: (s) => {
@@ -637,11 +657,11 @@ export const METRICS = {
       if (g.power != null && g.powerLimit) return tpv('of {n} W limit', { n: Math.round(g.powerLimit) });
       return g.power != null ? shortGpu(g.name) : tp('of the power limit');
     } },
-  gpuclock: { label: 'GPU CLOCK', name: 'GPU clock', color: '#a78bfa', unit: 'MHz', max: () => Math.max(1000, ...hist.gpuclock) * 1.1, val: (s) => gpuOf(s)?.clock,
+  gpuclock: { label: 'GPU CLOCK', name: 'GPU clock', color: '--ram', unit: 'MHz', max: () => Math.max(1000, ...hist.gpuclock) * 1.1, val: (s) => gpuOf(s)?.clock,
     sub: (s) => { const g = gpuOf(s); return g?.memClock != null ? tpv('Memory {n} MHz', { n: Math.round(g.memClock) }) : g?.clock == null ? tp('No clock data') : ''; } },
-  cputemp: { label: 'CPU TEMP', name: 'CPU temperature', color: '#fb7185', unit: '°C', max: () => 100, hot: [75, 85], val: (s) => s.pc?.cpuTemp,
+  cputemp: { label: 'CPU TEMP', name: 'CPU temperature', color: '--cpu', unit: '°C', max: () => 100, hot: [75, 85], val: (s) => s.pc?.cpuTemp,
     sub: (s) => (s.pc?.cpuTemp == null ? tp('needs LibreHardwareMonitor') : shortCpu(s.pc?.cpuName)) },
-  cpupower: { label: 'CPU POWER', name: 'CPU power', color: '#a3e635', unit: 'W', max: () => Math.max(...hist.cpupower, 50), val: (s) => s.pc?.cpuPower,
+  cpupower: { label: 'CPU POWER', name: 'CPU power', color: '--gpu', unit: 'W', max: () => Math.max(...hist.cpupower, 50), val: (s) => s.pc?.cpuPower,
     sub: (s) => (s.pc?.cpuPower != null ? shortCpu(s.pc?.cpuName) : s.os === 'windows' ? tp('needs LibreHardwareMonitor') : tp('No power data')) },
 };
 
@@ -1032,7 +1052,7 @@ async function watchMedia(now = false) {
   } catch (_) {}
 }
 // The background glow: the accent colour (Settings › Display), or the album art's colour while music plays.
-export let DEFAULT_AMBIENT = '45, 212, 191';
+export let DEFAULT_AMBIENT = '226, 52, 42';
 export let artTint = true;
 export let currentArtColor = null;
 export const setArtColor = (c) => { currentArtColor = c; setAmbient(c); };
@@ -1673,6 +1693,8 @@ export function buildLayout() {
       mounted.push({ pi, def: inst.needs ? { ...def, needs: inst.needs, always: inst.always ?? def.always } : def, inst, ctx, dirty: true });
     }
     const sec = h('section', 'page', grid);
+    // StandBy owns the whole screen (true black, edge to edge): its page drops the grid's padding (sumi.css .page.oled)
+    if (p.widgets.some((w) => w.type === 'standby')) sec.classList.add('oled');
     // a page's photo background (Settings › Pages): a dimmed picture from the Photo frame's folder behind the
     // widgets; the layers crossfade like the Photo frame widget does
     if (p.photoBg?.enabled) {
@@ -1815,6 +1837,7 @@ export let pagePaused = false;
 let pausedPageId = null;
 let pagePauseBtn = null;
 let pageAllBtn = null;
+let pageCmdBtn = null;
 let scrubFrom = null, scrubbed = false; // { x, id, at }: a press on the dots that may turn into a slide along them
 let pageOverlayTimer = 0;
 
@@ -1887,7 +1910,7 @@ export function togglePagePaused() {
 export function buildDots() {
   const dots = $('dots');
   if (pages.length < 2) {
-    pagePauseBtn = pageAllBtn = null;
+    pagePauseBtn = pageAllBtn = pageCmdBtn = null;
     dots.replaceChildren();
     dots.classList.remove('paused');
     dots.hidden = true;
@@ -1919,8 +1942,18 @@ export function buildDots() {
     if (scrubbed) { scrubbed = false; return; } // the touch that opened the page bar
     openOverview();
   });
+  // the command palette: apps and pages, one fuzzy search (palette.js); Ctrl/Cmd K opens it from anywhere
+  pageCmdBtn = h('button', 'page-cmd', icon('search'));
+  pageCmdBtn.type = 'button';
+  pageCmdBtn.title = 'Commands (Ctrl K)';
+  pageCmdBtn.setAttribute('aria-label', 'Commands');
+  pageCmdBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (scrubbed) { scrubbed = false; return; } // the touch that opened the page bar
+    openPalette();
+  });
   dots.style.setProperty('--n', pages.length);
-  dots.replaceChildren(...pages.map(dot), pageAllBtn, pagePauseBtn);
+  dots.replaceChildren(...pages.map(dot), pageAllBtn, pageCmdBtn, pagePauseBtn);
   dots.hidden = false;
   syncPagePauseUi();
   fitPageBar();
@@ -2038,7 +2071,8 @@ let navTimer = 0;
 let lastAutoSwitch = 0;
 let lastNav = 0;              // last automatic switch (for the idle timer)
 const dsp = () => cfg.display || {};
-const pageLabel = (i) => { const p = pages[i]; return p ? `${p.icon || ''} ${p.title}`.trim() : ''; };
+// an emoji icon reads as text; a named icon (e.g. "mouse") would show as a word, so only emoji join the title
+const pageLabel = (i) => { const p = pages[i]; if (!p) return ''; const ic = /^[a-z0-9-]+$/i.test(p.icon || '') ? '' : (p.icon || ''); return `${ic} ${p.title}`.trim(); };
 
 export function requestPage(d) {
   if (PREVIEW) return;
@@ -2280,7 +2314,7 @@ export function openOverview() {
     // Tracks follow the same grid as the icons, even when the page layout was not rebuilt after a resize.
     map.style.gridTemplateColumns = `repeat(${g.cols}, 1fr)`;
     map.style.gridTemplateRows = `repeat(${g.rows}, 1fr)`;
-    const t = h('button', 'ov-tile' + (i === curPage ? ' on' : ''), map, h('div', 'ov-name', h('b', null, `${i + 1}`), rich(` ${p.icon || ''} ${p.title}`)));
+    const t = h('button', 'ov-tile' + (i === curPage ? ' on' : ''), map, h('div', 'ov-name', h('b', null, `${i + 1}`), rich(` ${pageLabel(i)}`)));
     t.addEventListener('click', (e) => { e.stopPropagation(); haptic(); closeOverview(); goPage(i, true); });
     return t;
   };
@@ -2592,6 +2626,7 @@ function wakeFromNight(now = Date.now()) {
 
 function recordInteraction(now = Date.now()) {
   lastTouch = lastUserTouch = now;
+  if (ambient) leaveAmbient();
   if (nightOn) wakeFromNight(now);
   else extendWake(now);
 }
@@ -2606,7 +2641,10 @@ window.onAndroidKey = (k) => {
   else if (k === 'prev') goPage(curPage - 1 < 0 ? pages.length - 1 : curPage - 1, true);
 };
 document.addEventListener('keydown', (e) => {
+  // the ambient clock is a sleeping screen: any key wakes it and does nothing else
+  if (ambient) { e.preventDefault(); e.stopImmediatePropagation(); recordInteraction(); return; }
   if (e.key === 'Escape') {
+    if (paletteOpen()) { e.preventDefault(); closePalette(); return; }
     const noteEdit = document.querySelector('.note-edit');
     if (noteEdit) { e.preventDefault(); noteEdit.remove(); return; }
     if (closeSessionDetails()) { e.preventDefault(); return; }
@@ -2622,6 +2660,8 @@ document.addEventListener('keydown', (e) => {
 });
 window.onAndroidBack = () => {
   if (!$('approval').hidden) return; // answer it (or let it time out); Back must not dismiss a permission prompt
+  if (ambient) { recordInteraction(); return; } // Back wakes the ambient clock, it does not leave the page
+  if (paletteOpen()) { closePalette(); return; }
   const noteEdit = document.querySelector('.note-edit');
   if (noteEdit) { noteEdit.remove(); return; }
   if (closeSessionDetails()) return;
@@ -2645,7 +2685,7 @@ function onTouchBegin(e) {
   recordInteraction();
 }
 window.addEventListener('pointerdown', (e) => {
-  if (dimmed) wakeFromDim();
+  if (dimmed || ambient) wakeFromDim(); // the dark layer or the ambient clock takes this touch, nothing behind it
   const id = e.pointerId ?? 0;
   if (isNavControl(e)) { ignoredPointers.add(id); return; }
   ignoredPointers.delete(id);
@@ -2653,7 +2693,7 @@ window.addEventListener('pointerdown', (e) => {
   onTouchBegin(e);
 }, { passive: true, capture: true });
 window.addEventListener('touchstart', (e) => {
-  if (dimmed) wakeFromDim();
+  if (dimmed || ambient) wakeFromDim();
   const list = e.changedTouches?.length ? e.changedTouches : e.touches;
   const nav = isNavControl(e);
   const now = Date.now();
@@ -2737,6 +2777,7 @@ export function isNight(now) {
 export function setNight(on) {
   if (on === nightOn) return;
   nightOn = on;
+  if (on && ambient) leaveAmbient(); // the night screen is the darker one; there is nothing left to cover
   document.body.classList.toggle('night', on);
   applyBrightness(true);
 }
@@ -2811,6 +2852,7 @@ let dimmed = false;
 /** Something happened that the user should see: brighten a dimmed panel and restart its idle time. */
 export function undim() {
   lastWake = Date.now();
+  if (ambient) leaveAmbient();
   if (!dimmed) return;
   dimmed = false;
   document.body.classList.remove('dimmed');
@@ -2846,7 +2888,12 @@ export function applyBurnIn() {
     root.setProperty('--night-y', `${ny}vmin`);
   }
   const after = Math.max(0, Math.floor(+d.idleDimMin || 0)) * 60_000;
-  const dim = after > 0 && !PREVIEW && !nightOn && $('approval').hidden
+  // ambient StandBy (display.ambientMin, 10 by default): a longer quiet spell hands the screen to the true-black clock
+  const ambAfter = (d.ambientMin === undefined || d.ambientMin === null ? 10 : Math.max(0, Math.floor(+d.ambientMin || 0))) * 60_000;
+  const amb = ambAfter > 0 && !PREVIEW && !nightOn && $('approval').hidden
+    && Date.now() - Math.max(lastTouch, lastNav, lastWake) > ambAfter;
+  if (amb !== ambient) applyAmbient(amb);
+  const dim = !amb && after > 0 && !PREVIEW && !nightOn && $('approval').hidden
     && Date.now() - Math.max(lastTouch, lastNav, lastWake) > after;
   if (dim !== dimmed) {
     dimmed = dim;
@@ -2855,6 +2902,91 @@ export function applyBurnIn() {
 }
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) undim(); }); // woken on plug-in, back from another app
+
+// ---------------------------------------------------------------- ambient StandBy
+// After display.ambientMin quiet minutes the panel gives its place to a true-black clock: the time, the next thing the
+// panel itself will announce (a countdown's target or a running timer) and the AI sessions waiting for an answer. The
+// agent carries no calendar since calendars were trimmed, so those two are the panel's own events. A touch, a page
+// switch, a notification, a permission prompt or the night screen takes the normal pages back (undim / setNight); 0 = off.
+let ambient = false;
+
+/** "YYYY-MM-DD[ HH:MM[:SS]]" from a Countdown widget, on the phone's own clock; NaN when unreadable. */
+function ambientTarget(raw) {
+  const m = String(raw || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (!m) return NaN;
+  const [, year, month, day, hour = '0', minute = '0', second = '0'] = m;
+  const date = new Date(0);
+  date.setFullYear(+year, +month - 1, +day);
+  date.setHours(+hour, +minute, +second, 0);
+  return date.getFullYear() === +year && date.getMonth() === +month - 1 && date.getDate() === +day
+    && +hour < 24 && +minute < 60 && +second < 60 ? date.getTime() : NaN;
+}
+
+/** The earliest upcoming thing the panel runs: a countdown's target or a running timer; null when there is none. */
+function nextEvent(at) {
+  let best = null;
+  for (const p of cfg.pages || []) {
+    if (p.enabled === false) continue;
+    for (const w of p.widgets || []) {
+      const label = w.options?.label || (w.type === 'countdown' ? 'Countdown' : 'Timer');
+      let when = NaN;
+      if (w.type === 'timer') when = Number(store.get(`tm:${p.id}/${w.id}`, null)?.endsAt) || NaN;
+      else if (w.type === 'countdown') when = ambientTarget(w.options?.target);
+      if (when > at && (!best || when < best.at)) best = { at: when, label };
+    }
+  }
+  return best;
+}
+
+/** How long until an event, short enough for one line: "in 12 min", "in 3 h 05", "Fri 12 Dec". */
+function ambientWhen(at, now) {
+  const mins = Math.max(1, Math.round((at - now) / 60_000));
+  if (mins < 60) return `in ${mins} min`;
+  if (mins < 24 * 60) return `in ${Math.floor(mins / 60)} h ${pad(mins % 60)}`;
+  return new Date(at).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+const ambientTool = (tool) => tool === 'claude' ? 'Claude Code' : tool === 'codex' ? 'Codex' : tool === 'cursor' ? 'Cursor'
+  : tool === 'opencode' ? 'OpenCode' : tool === 'antigravity' ? 'Antigravity' : tool === 'grok' ? 'Grok'
+  : tool === 'workbuddy' ? 'WorkBuddy' : tool === 'pi' ? 'Pi' : 'AI';
+
+/** Paints the ambient face; only while it is up (the tick calls it once a second). */
+function renderAmbient(now = new Date()) {
+  if (!ambient) return;
+  const [hm, period] = fmtClock(now.getHours(), now.getMinutes(), clockPeriod(now)).split(' ');
+  const time = $('ambTime');
+  if (time && time.textContent !== hm) time.textContent = hm;
+  const ap = $('ambAp');
+  if (ap) ap.textContent = period || '';
+  const date = $('ambDate');
+  if (date) date.textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  const at = now.getTime();
+  const ev = nextEvent(at);
+  const row = $('ambNext');
+  if (row) row.hidden = !ev;
+  if (ev) $('ambNextV').textContent = `${ambientWhen(ev.at, at)} · ${ev.label}`;
+  const waiting = (D.work?.sessions || []).filter((s) => s.status === 'waiting');
+  const ai = $('ambAi');
+  if (ai) ai.hidden = !waiting.length;
+  if (waiting.length) $('ambAiV').textContent = waiting.length === 1 ? `${ambientTool(waiting[0].tool)} waiting` : `${waiting.length} sessions waiting`;
+}
+
+function applyAmbient(on) {
+  if (on === ambient) return;
+  ambient = on;
+  const box = $('ambient');
+  if (box) box.hidden = !on;
+  document.body.classList.toggle('ambient', on);
+  if (on) renderAmbient();
+}
+
+/** Wakes the panel: the ambient face goes, and the idle clock starts again. */
+function leaveAmbient() {
+  if (!ambient) return;
+  applyAmbient(false);
+  lastWake = Date.now();
+}
+
 
 export function tick() {
   if (lastHour12 !== null && hour12() !== lastHour12) { buildLayout(); renderRulesBtn(); }
@@ -2871,6 +3003,7 @@ export function tick() {
     else { navQueue.push({ kind: 'home', at: Date.now(), priority: -1 }); pump(); }
   }
   applyBurnIn();
+  if (ambient) renderAmbient(now);
   document.body.classList.toggle('controls-top', cfg.display?.controlsTop === true);
   applyPageBar();
   if (!nightOn) { emit('tick'); updatePhotoBg(); }
@@ -2908,12 +3041,9 @@ export function applyDisplay() {
   I18n?.applyDom();
   // theme and accent apply in the preview and the browser too
   document.body.dataset.theme = ['amoled', 'midnight', 'warm', 'graphite'].includes(d.theme) ? d.theme : 'default';
-  const accent = hexToRgb(globalThis.__sbxAccent || d.accent); // the StandBy colour is the app accent
-  const before = DEFAULT_AMBIENT;
-  DEFAULT_AMBIENT = accent || '45, 212, 191';
-  document.documentElement.style.setProperty('--accent', `rgb(${DEFAULT_AMBIENT})`);
+  // the app's colours come from the theme (state.theme, applyTheme); the StandBy colour stays StandBy's own
   artTint = d.artTint !== false;
-  if (before !== DEFAULT_AMBIENT || !artTint) setAmbient(artTint ? currentArtColor : null);
+  setAmbient(artTint ? currentArtColor : null);
   applyWallpaper(d.wallpaper);
   if (langChanged) { buildLayout(); renderApproval(); }
   renderRulesBtn();
@@ -3054,6 +3184,25 @@ export function setOnline(on) {
   if (changed) emit('state');
 }
 
+// The Sumi palette (tokens.css): the agent sends the desktop's colours or a built-in scheme as hex; the panel keeps
+// them as "r, g, b" so the stylesheet can use rgba() of them. A change cross-fades (html/body transition).
+let themeRev = null;
+const THEME_ROLES = { paper: 'paper', paperLift: 'lift', paperHigh: 'high', ink: 'ink', inkDim: 'ink-dim', accent: 'accent',
+  onAccent: 'on-accent', alert: 'alert', ok: 'ok' };
+export function applyTheme(t) {
+  if (!t || typeof t !== 'object' || t.rev === themeRev) return;
+  themeRev = t.rev;
+  const root = document.documentElement;
+  for (const [key, name] of Object.entries(THEME_ROLES)) {
+    const rgb = hexToRgb(t[key]);
+    if (rgb) root.style.setProperty(`--${name}-rgb`, rgb);
+  }
+  if (t.dark === false) root.dataset.light = ''; else delete root.dataset.light;
+  const accent = hexToRgb(t.accent);
+  if (accent && accent !== DEFAULT_AMBIENT) { DEFAULT_AMBIENT = accent; setAmbient(artTint ? currentArtColor : null); }
+  emit('theme');
+}
+
 export function applyState(s, replayGen = null) {
   lastStateAt = Date.now();
   // compares the agent's wall clock across responses: if the PC's clock steps back (NTP), polled events are
@@ -3066,6 +3215,7 @@ export function applyState(s, replayGen = null) {
   if (!fresh) return replayGen === evGen;
   const shownMedia = effectiveMedia(s.media); // s.media stays the agent's own reading (see above)
   D.state = s;
+  applyTheme(s.theme);
   media = mediaFrom(media, shownMedia);
   setOnline(true);
   if (s.cfgVersion !== undefined && cfgVersion !== null && s.cfgVersion !== cfgVersion) loadConfig();
@@ -3143,7 +3293,6 @@ function wokeUp() {
   loadConfig(); loadPush(); loadApprovals();
   watchMedia(true);
   if (anyNeeds('quotas')) loadQuotas();
-  if (anyNeeds('calendar'))
   if (anyNeeds('work') && !streaming()) loadWork();
 }
 
@@ -3182,6 +3331,7 @@ function beat() {
 
 // ---------------------------------------------------------------- start
 nightBeforeBuild();
+initPalette();
 buildLayout();
 applyDisplay();
 tick();
@@ -3189,7 +3339,7 @@ loadWeather();
 setInterval(loadWeather, 15 * 60_000);
 setInterval(() => { if (!nightOn && !idle()) { emit('fast'); beat(); } }, 250);
 setInterval(() => { if (online && !idle() && anyNeeds('quotas')) loadQuotas(); }, 30_000);
-setInterval(() => { if (online && !idle() && anyNeeds('work') && !streaming()) loadWork(); }, 3000);
+setInterval(() => { if (online && !idle() && (anyNeeds('work') || ambient) && !streaming()) loadWork(); }, 3000);
 setInterval(() => { if (idle()) return; if (online && pageOf('procs')) loadProcs(); if (online && sheet) loadSheet(); }, 2000);
 setInterval(() => { if (online && !idle()) loadConfig(); }, 60_000);
 setInterval(watchMedia, 5000);

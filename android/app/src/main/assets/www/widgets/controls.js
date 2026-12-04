@@ -1,5 +1,6 @@
 import { API, PANEL_HEADERS, api, applyState, bridge, buzz, D, evSeq, h, en, haptic, icon, toast, store, t, tp, tpv } from '../main.js';
 import { W } from '../registry.js';
+import { retroRadio } from './retro-radio.js';
 
 let cached = null, at = 0, epoch = 0, pending = null;
 export function invalidateDeckState() {
@@ -664,7 +665,7 @@ export function registerDeckWidget(type, title, mode = type) {
             rows.set(m.id, { ...s, el: h('div', 'deck-channel', h('div', 'deck-channel-name', m.name), s.input, s.number) }); }
             const row = rows.get(m.id); row.input.disabled = m.brightness == null; row.set(m.brightness || 0); if (m.brightness == null) row.number.textContent = tp('DDC/CI unavailable'); return row.el; }));
         };
-      } else if (mode === 'radio') render = radioView(box, o);
+      } else if (mode === 'radio') render = o.view === 'retro' ? retroRadio(box, o) : radioView(box, o);
       else render = actionsView(box, o, type);
       return {
         async update() {
