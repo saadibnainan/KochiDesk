@@ -665,3 +665,27 @@ html:not([data-light]) #overview, html:not([data-light]) .ov, html:not([data-lig
 html:not([data-light]) .page .card { background: #0a0a0a !important; border: var(--hair) solid rgba(var(--ink-rgb), .12) !important; box-shadow: none !important; }
 html:not([data-light]) .deck-grid .key { background: linear-gradient(180deg, #141414, #070707) !important; }
 html:not([data-light]) .pmic-main { background: linear-gradient(180deg, #141414, #070707) !important; }
+
+/* ===== Sessions · System, redesign: a glance strip of stats, processes as the main panel, quiet side columns ===== */
+.w-stat { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; }
+.w-stat .t-val b { font-size: clamp(34px, 30cqh, 72px) !important; font-variant-numeric: tabular-nums lining-nums; line-height: .95 !important; }
+.w-stat .t-val { margin-top: 6px; }
+.w-stat .t-sub { font-variant-numeric: tabular-nums; margin-top: 2px; }
+.w-stat canvas { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; height: 42% !important;
+  opacity: .45 !important; filter: grayscale(1) !important; pointer-events: none; }
+.w-stat .t-bar { position: relative; z-index: 1; }
+.w-stat > :not(canvas) { position: relative; z-index: 1; }
+/* processes: the main panel, roomy rows, tabular figures */
+.w-processes .proc { padding: 9px 2px !important; }
+.w-processes :is(.p-pct, .p-mem, .p-nums *) { font-variant-numeric: tabular-nums; }
+.w-processes .p-name, .w-processes .p-title > :first-child { font: 500 14.5px/1.2 var(--f-ui) !important; letter-spacing: -.005em; }
+/* github: titles get two lines instead of a mid-word cut */
+.gh-pr { align-items: flex-start !important; }
+.gh-pr :is(.gh-t, .gh-title, span:last-child) { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+/* sessions: a composed empty area below the list */
+.w-sessions { display: flex; flex-direction: column; }
+.w-sessions .s-list { flex: none; }
+.w-sessions::after { content: "// all quiet below"; margin-top: auto; font: 400 10.5px/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: rgba(var(--ink-rgb), .28); padding: 6px 2px; }
+.gh-pr { height: auto !important; min-height: 22px; padding: 6px 0 !important; }
+.w-sessions .s-list { grid-template-columns: 1fr !important; }
+.w-sessions .sess { width: 100% !important; max-width: none !important; }
