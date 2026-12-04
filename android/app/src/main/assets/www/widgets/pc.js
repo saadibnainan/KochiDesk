@@ -634,7 +634,7 @@ W.apps = {
       lastKey = key;
       head.querySelector('.ap-count').textContent = all.length ? ` ${q ? items.length + '/' : ''}${all.length}` : '';
       if (!data) { grid.replaceChildren(h('div', 'empty', tp('Loading…'))); return; }
-      if (!data.supported) { grid.replaceChildren(h('div', 'empty', tp('The apps list is available on macOS for now'))); return; }
+      if (!data.supported) { grid.replaceChildren(h('div', 'empty', tp('The apps list is available on macOS and Linux for now'))); return; }
       if (!items.length) { grid.replaceChildren(h('div', 'empty', q ? tpv('No apps match "{q}"', { q: search.value.trim() }) : tp('No apps found'))); return; }
       grid.replaceChildren(...items.map(tile));
     };

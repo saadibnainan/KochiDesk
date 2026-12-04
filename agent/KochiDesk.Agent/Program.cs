@@ -997,7 +997,7 @@ app.MapGet("/api/apps/icon", async (string id, AppCatalog apps, HttpResponse res
 {
     if (await apps.IconAsync(id, ct) is not { } png) return Results.NotFound();
     res.Headers.CacheControl = "private, max-age=86400"; // icons do not change; the phone may keep them
-    return Results.File(png, "image/png");
+    return Results.File(png, apps.IconContentType(id)); // Linux may hand over the theme's SVG
 });
 app.MapPost("/api/apps/open", (string id, AppCatalog apps) =>
     apps.Open(id) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
