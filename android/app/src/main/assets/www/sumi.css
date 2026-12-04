@@ -57,7 +57,7 @@ input[type=range] { accent-color: var(--ink); }
 
 /* --- the 机 seal (docs/brand) in front of the page names --- */
 #dots.pagebar:not(.pb-vertical)::before {
-  content: ""; flex: none; width: 22px; height: 22px; margin: 0 6px 0 8px; background: url("brand-mark.svg") center / contain no-repeat;
+  content: ""; flex: none; width: 22px; height: 22px; margin: 0 6px 0 8px; background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjYiIGZpbGw9IiNlMjM0MmEiLz48cGF0aCBmaWxsPSIjZWRlNmRjIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MCw1MCkgc2NhbGUoMC4wNzUyNCwtMC4wNzUyNCkgdHJhbnNsYXRlKC01MDIuNSwtMzc4LjUpIiBkPSJNNDgzIDc2M1Y0MTNDNDgzIDIyMCA0NjIgNTIgMzE2IC03N0wzMjggLTg3QzU1MyAzNCA1NzUgMjI1IDU3NSA0MTRWNzM1SDcyOFYyNkM3MjggLTMyIDc0MCAtNTUgODA3IC01NUg4NTJDOTQzIC01NSA5NzYgLTM5IDk3NiAtM0M5NzYgMTUgOTY5IDI1IDk0NiAzN0w5NDIgMTY2SDkzMEM5MjEgMTE4IDkwNyA1NiA4OTkgNDJDODk0IDM0IDg4OSAzMyA4ODQgMzJDODc5IDMyIDg3MCAzMiA4NTkgMzJIODM3QzgyMyAzMiA4MjEgMzggODIxIDUzVjcyMUM4NDQgNzI0IDg1NSA3MzAgODYzIDczOEw3NjUgODIwTDcxNyA3NjNINTkwTDQ4MyA4MDVaTTE5MiA4NDRWNjEwSDM1TDQzIDU4MUgxNzVDMTQ5IDQzMiAxMDEgMjc3IDI5IDE2Mkw0MiAxNTFDMTAzIDIxMCAxNTMgMjc4IDE5MiAzNTRWLTg1SDIxMUMyNDUgLTg1IDI4MyAtNjYgMjgzIC01NVY0NzhDMzE0IDQzNyAzNDYgMzc4IDM1MiAzMzBDNDMwIDI2MyA1MTQgNDIxIDI4MyA0OThWNTgxSDQyN0M0NDEgNTgxIDQ1MSA1ODYgNDUzIDU5N0M0MjEgNjMxIDM2NCA2ODIgMzY0IDY4MkwzMTMgNjEwSDI4M1Y4MDNDMzEwIDgwNyAzMTcgODE2IDMyMCA4MzFaIi8+PC9zdmc+") center / contain no-repeat;
 }
 
 /* --- StandBy "Sumi" face (widgets/standby-faces.js) --- */
@@ -221,3 +221,15 @@ input[type=range] { accent-color: var(--ink); }
 #dots.pagebar:not(.pb-vertical) { bottom: 0 !important; height: 44px; padding-top: 0; padding-bottom: 0; }
 .sbx[data-face="sumi"] .sbx-media { row-gap: 14px !important; gap: 14px !important; }
 .sbx[data-face="sumi"] .sbx-media .m-artist { margin-top: -4px !important; }
+/* the Sumi face keeps its own type whatever the StandBy font picker says (that picker styles the other faces) */
+.sbx[data-face="sumi"] .sbs-time, .sbx[data-face="sumi"] .sbx-media .m-title { font-family: var(--f-display) !important; }
+.sbx[data-face="sumi"] :is(.sbs-side, .sbx-tag, .sbx-date, .sbx-lbl, .sbx-media .m-app, .sbx-media .times, .sbx-media .play) { font-family: var(--f-mono) !important; }
+.sbx[data-face="sumi"] .sbx-focus::before, .sbx[data-face="sumi"] .sbx-wx::before { font-family: var(--f-mono) !important; }
+.sbx[data-face="sumi"] :is(.sbx-focus, .sbx-wx, .sbx-ai, .sbx-media .m-artist) { font-family: var(--f-ui) !important; }
+#dots.pagebar:not(.pb-vertical) .dot .dot-nm { font-family: var(--f-mono) !important; }
+/* volume: its own line under the transport, a hairline slider with the mute key and a mono level */
+.sbx[data-face="sumi"] .sbx-media .m-controls { flex-wrap: wrap !important; row-gap: 14px; }
+.sbx[data-face="sumi"] .sbx-media .vol { display: flex !important; flex: 0 0 100%; order: 9; align-items: center; gap: 10px; margin: 0; }
+.sbx[data-face="sumi"] .sbx-media .vol .ic { width: 28px !important; height: 28px !important; min-height: 0; border: 0 !important; color: var(--sm-mute); }
+.sbx[data-face="sumi"] .sbx-media .vol input[type=range] { flex: 1; accent-color: var(--sm-bone); height: 14px; }
+.sbx[data-face="sumi"] .sbx-media .vol :is(.vol-val, span) { font: 400 max(2.2cqh, 9px)/1 var(--f-mono) !important; color: var(--sm-mute); min-width: 3ch; text-align: end; }
