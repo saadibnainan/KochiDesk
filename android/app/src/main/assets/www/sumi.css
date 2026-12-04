@@ -310,3 +310,8 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 .sbx[data-face="sumi"]:not(#_) .sbx-media .art-wrap { width: min(36cqh, 20cqw) !important; height: min(36cqh, 20cqw) !important; max-width: none !important; max-height: none !important; }
 .sbx[data-face="sumi"]:not(#_) .sbx-stage { inset: 0 !important; transform: none !important; }
 .sbx[data-face="sumi"]:not(#_) .sbx-media { max-height: none !important; height: auto !important; }
+/* StandBy fills the page edge to edge (no grid padding), and the bottom margin equals the top margin */
+.page.oled .grid { padding: 0 !important; gap: 0 !important; }
+.page.oled .w-standby { border-radius: 0 !important; }
+.sbx[data-face="sumi"]:not(#_) { --sm-bot: var(--sm-top); }
+.page.oled { padding: 0 !important; }
