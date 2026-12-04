@@ -16,6 +16,7 @@ import './widgets/web.js';
 import './widgets/controls.js';
 import './widgets/desk.js';
 import './widgets/workspaces.js';
+import './widgets/notifs.js';
 import './widgets/console.js';
 import './widgets/dictate.js';
 import './widgets/keyboard.js';

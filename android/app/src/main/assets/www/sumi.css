@@ -433,3 +433,22 @@ body.pagebar-docked:not(.pagebar-left):not(.pagebar-right) .page { padding-botto
 .amb-k::before { content: "//"; margin-inline-end: .55em; opacity: .6; }
 .amb-v { font: 400 clamp(16px, 3vh, 30px)/1.15 var(--f-display); letter-spacing: -.01em; color: rgb(var(--ink-rgb));
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===== Desktop notifications (widgets/notifs.js): the computer's last notices as Sumi cards — a mono app label and
+   age on the head line, the summary in the display serif, the body quiet underneath; dismiss hides one on the phone ===== */
+.dn { display: flex; flex-direction: column; gap: 10px; min-height: 0; container-type: size; }
+.dn-list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.dn-list::-webkit-scrollbar { display: none; }
+.dn-card { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; background: var(--card);
+  border: var(--hair) solid var(--line-soft); border-radius: var(--r-panel); }
+.dn-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dn-app { flex: 1 1 auto; min-width: 0; font: 500 10px/1 var(--f-mono); letter-spacing: var(--track-label); text-transform: uppercase;
+  color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dn-time { flex: none; font: 400 10px/1 var(--f-mono); color: var(--ink-faint); white-space: nowrap; }
+.dn-x { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: -4px -6px -4px 0; padding: 0;
+  border: 0; background: none; color: var(--ink-faint); border-radius: var(--r-inner); transition: background var(--t-move) var(--ease), color var(--t-move) var(--ease); }
+.dn-x .ico { width: 15px; height: 15px; }
+.dn-x:active { background: var(--tint-10); color: var(--ink); }
+.dn-sum { font: 400 14px/1.25 var(--f-display); letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; }
+.dn-body { font: 400 12px/1.35 var(--f-ui); color: var(--ink-dim); overflow-wrap: anywhere; white-space: pre-line;
+  max-height: 4.2em; overflow: hidden; }

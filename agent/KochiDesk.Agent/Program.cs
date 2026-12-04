@@ -120,6 +120,9 @@ builder.Services.AddSingleton<SpectrumAnalyzer>();
 builder.Services.AddSingleton<ThemeSource>();
 builder.Services.AddSingleton<DeskControl>();
 builder.Services.AddSingleton<WmControl>();
+// Desktop notifications mirror: a passive dbus-monitor listener, reaped when the agent stops
+builder.Services.AddSingleton<NotificationMirror>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<NotificationMirror>());
 AddMonitor<SystemMonitor>(builder.Services);
 AddMonitor<MediaMonitor>(builder.Services);
 AddMonitor<QuotaMonitor>(builder.Services);
@@ -172,6 +175,8 @@ app.MapPost("/api/wm/focus", async (string? id, WmControl wm, CancellationToken 
     var error = await wm.FocusAsync(id, ct);
     return error is null ? Results.Json(await wm.GetAsync(true, ct)) : Results.Json(new { error }, statusCode: 409);
 });
+// Desktop notifications: the last twenty Notify calls on the session bus (read-only)
+app.MapGet("/api/wm/notifications", (NotificationMirror mirror) => Results.Json(mirror.Get()));
 app.MapPost("/api/controls/capture", (ControlDeck deck) => Results.Json(deck.CaptureProfile()));
 app.MapGet("/api/controls/task-output/{id}", (string id, ControlDeck deck) => Results.Text(deck.TaskOutput(id), "text/plain"));
 app.MapGet("/api/controls/radio-logo", async (string? id, ControlDeck deck, HttpContext ctx, CancellationToken ct) =>

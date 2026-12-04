@@ -555,6 +555,8 @@ public class LanTests
     // Desktop mirror: the workspaces widget reads /api/wm and switches with /api/wm/focus
     [InlineData("/api/wm", true)]
     [InlineData("/api/wm/focus", true)]
+    // Desktop notifications mirror (the desk-notifs widget)
+    [InlineData("/api/wm/notifications", true)]
     [InlineData("/api/feeds", true)]
     [InlineData("/api/feeds/open", true)]
     [InlineData("/api/photos", true)]
