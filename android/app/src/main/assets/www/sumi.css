@@ -187,7 +187,7 @@ input[type=range] { accent-color: var(--ink); }
 .sbx[data-face="sumi"] .sbx-media .m-source-icon { display: none; }
 .sbx[data-face="sumi"] .sbx-media .art-wrap { width: 24.4cqh; height: 24.4cqh; max-width: none; max-height: none; flex: none; border-radius: 6px;
   background: #16130f; border: 1px solid var(--sm-line); box-shadow: none; }
-.sbx[data-face="sumi"] .sbx-media .m-title { font: 400 5.6cqh/1.05 var(--f-display); color: var(--sm-hi); -webkit-line-clamp: 2; }
+.sbx[data-face="sumi"] .sbx-media .m-title { font: 400 5.6cqh/1.05 var(--f-display); color: var(--sm-hi); -webkit-line-clamp: 1; }
 .sbx[data-face="sumi"] .sbx-media .m-artist { font: 400 max(2.6cqh, 11px)/1.3 var(--f-ui); color: var(--sm-mute); margin-top: -1.2cqh; }
 .sbx[data-face="sumi"] .sbx-media .m-progress { margin-top: 1.1cqh; }
 .sbx[data-face="sumi"] .sbx-media .bar { height: 1px; background: var(--sm-line); border-radius: 0; }
