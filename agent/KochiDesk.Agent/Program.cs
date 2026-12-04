@@ -117,6 +117,7 @@ builder.Services.AddSingleton<HomeAssistant>();
 builder.Services.AddSingleton<AppConsole>();
 builder.Services.AddSingleton<Dictation>();
 builder.Services.AddSingleton<SpectrumAnalyzer>();
+builder.Services.AddSingleton<ThemeSource>();
 AddMonitor<SystemMonitor>(builder.Services);
 AddMonitor<MediaMonitor>(builder.Services);
 AddMonitor<QuotaMonitor>(builder.Services);
@@ -541,6 +542,8 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true)
         toggles = Shortcuts.States(sp.GetRequiredService<ConfigStore>().Get(), push, sp.GetRequiredService<AudioControl>()),
         cycles = Shortcuts.CycleStates(sp.GetRequiredService<ConfigStore>().Get()),
         phoneMic = sp.GetRequiredService<PhoneMic>().PhoneState(),
+        // the panel's colours (Settings › Display › Theme): the desktop's palette, or a built-in scheme
+        theme = sp.GetRequiredService<ThemeSource>().Current(),
     };
 }
 

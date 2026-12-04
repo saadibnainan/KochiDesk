@@ -1,0 +1,107 @@
+/* KochiDesk "Sumi" design tokens — the one place the panel's look is defined (after the Ryoku desktop's Tokens.qml).
+   Colours arrive from the agent (state.theme: the desktop's palette or a built-in scheme) and main.js sets the *-rgb
+   triplets below; components use rgb()/rgba() of them, so no colour-mix() is needed (Chromium 80 WebViews).
+   Nothing else in the panel should hardcode a hex, a font, a radius or a duration. */
+
+@font-face { font-family: "Fraunces"; src: url("fonts/Fraunces-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk-Variable.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Variable.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  /* colour roles (Sumi default until the agent's palette arrives) */
+  --paper-rgb: 11, 10, 9;          /* background */
+  --lift-rgb: 22, 21, 19;          /* a panel lifted off the paper */
+  --high-rgb: 34, 32, 30;          /* pressed / selected */
+  --ink-rgb: 205, 196, 186;        /* text: warm bone */
+  --ink-dim-rgb: 150, 143, 136;    /* secondary text */
+  --accent-rgb: 226, 52, 42;       /* the one accent ("sun"/seal) */
+  --on-accent-rgb: 255, 255, 255;
+  --alert-rgb: 226, 52, 42;
+  --ok-rgb: 110, 190, 120;
+
+  --paper: rgb(var(--paper-rgb));
+  --paper-lift: rgb(var(--lift-rgb));
+  --paper-high: rgb(var(--high-rgb));
+  --ink: rgb(var(--ink-rgb));
+  --ink-dim: rgb(var(--ink-dim-rgb));
+  --ink-muted: rgba(var(--ink-rgb), .68);
+  --ink-faint: rgba(var(--ink-rgb), .42);
+  --accent: rgb(var(--accent-rgb));
+  --on-accent: rgb(var(--on-accent-rgb));
+  --alert: rgb(var(--alert-rgb));
+
+  /* hairlines and tints: ink at fixed alphas */
+  --line-soft: rgba(var(--ink-rgb), .10);
+  --line-1: rgba(var(--ink-rgb), .18);
+  --line-strong: rgba(var(--ink-rgb), .34);
+  --tint-5: rgba(var(--ink-rgb), .05);
+  --tint-10: rgba(var(--ink-rgb), .10);
+  --tint-16: rgba(var(--ink-rgb), .16);
+  --accent-10: rgba(var(--accent-rgb), .12);
+  --accent-20: rgba(var(--accent-rgb), .22);
+
+  /* OLED: StandBy, night and ambient stay on true black whatever the paper is */
+  --oled: #000;
+
+  /* type */
+  --f-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --f-ui: "Space Grotesk", Inter, Roboto, system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", "Roboto Mono", ui-monospace, monospace;
+  --track-label: .14em;            /* micro-labels: tracked mono caps */
+  --track-mark: .22em;
+
+  /* shape and space */
+  --r-inner: 2px;
+  --r-panel: 6px;
+  --r-pill: 12px;
+  --hair: 1px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+
+  /* motion (Ryoku's timings) */
+  --t-snap: 90ms;
+  --t-move: 170ms;
+  --t-swap: 210ms;
+  --t-page: 350ms;
+  --t-fade: 600ms;
+  --ease: cubic-bezier(.2, 0, 0, 1);            /* standard */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-bloom: cubic-bezier(.16, 1.12, .24, 1); /* a small overshoot, for things that appear */
+
+  /* z scale */
+  --z-page: 1; --z-chrome: 10; --z-sheet: 20; --z-toast: 30; --z-night: 40;
+
+  color-scheme: dark;
+}
+:root[data-light] { color-scheme: light; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-snap: 0ms; --t-move: 0ms; --t-swap: 0ms; --t-page: 0ms; --t-fade: 0ms; }
+}
+
+/* --- shared Sumi pieces (www/ui.js builds them) --- */
+.k-label {
+  font-family: var(--f-mono); font-size: 10px; font-weight: 500; letter-spacing: var(--track-label);
+  text-transform: uppercase; color: var(--ink-faint); white-space: nowrap;
+}
+.k-label::before { content: "// "; opacity: .7; }
+.k-label.bare::before { content: none; }
+.k-value { font-family: var(--f-display); font-weight: 400; font-variation-settings: "opsz" 72, "SOFT" 30; letter-spacing: -.02em; line-height: .95; color: var(--ink); }
+.k-unit { font-family: var(--f-mono); font-size: .38em; letter-spacing: .06em; color: var(--ink-dim); margin-left: .15em; }
+.k-mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.k-ticks { position: absolute; inset: 0; pointer-events: none; }
+.k-ticks::before, .k-ticks::after {
+  content: ""; position: absolute; width: 7px; height: 7px; border: 0 solid var(--line-strong);
+}
+.k-ticks::before { top: -1px; left: -1px; border-top-width: 1px; border-left-width: 1px; }
+.k-ticks::after { bottom: -1px; right: -1px; border-bottom-width: 1px; border-right-width: 1px; }
+.k-pill {
+  display: inline-flex; align-items: center; gap: var(--s-2); height: 32px; padding: 0 var(--s-3);
+  border: var(--hair) solid var(--line-1); border-radius: var(--r-pill); background: transparent; color: var(--ink);
+  font-family: var(--f-ui); font-size: 14px; transition: background var(--t-move) var(--ease), transform var(--t-snap) var(--ease);
+}
+.k-pill:active { background: var(--tint-10); transform: scale(.97); }
+.k-pill.on { background: var(--accent-20); border-color: rgba(var(--accent-rgb), .5); }
+.k-meter { position: relative; height: 3px; background: var(--line-soft); border-radius: 0; overflow: hidden; }
+.k-meter > i { position: absolute; inset: 0 auto 0 0; background: var(--ink); transition: width var(--t-swap) var(--ease); }
+.k-meter.accent > i { background: var(--accent); }

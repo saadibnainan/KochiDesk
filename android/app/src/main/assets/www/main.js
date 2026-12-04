@@ -1032,7 +1032,7 @@ async function watchMedia(now = false) {
   } catch (_) {}
 }
 // The background glow: the accent colour (Settings › Display), or the album art's colour while music plays.
-export let DEFAULT_AMBIENT = '45, 212, 191';
+export let DEFAULT_AMBIENT = '226, 52, 42';
 export let artTint = true;
 export let currentArtColor = null;
 export const setArtColor = (c) => { currentArtColor = c; setAmbient(c); };
@@ -2908,12 +2908,9 @@ export function applyDisplay() {
   I18n?.applyDom();
   // theme and accent apply in the preview and the browser too
   document.body.dataset.theme = ['amoled', 'midnight', 'warm', 'graphite'].includes(d.theme) ? d.theme : 'default';
-  const accent = hexToRgb(globalThis.__sbxAccent || d.accent); // the StandBy colour is the app accent
-  const before = DEFAULT_AMBIENT;
-  DEFAULT_AMBIENT = accent || '45, 212, 191';
-  document.documentElement.style.setProperty('--accent', `rgb(${DEFAULT_AMBIENT})`);
+  // the app's colours come from the theme (state.theme, applyTheme); the StandBy colour stays StandBy's own
   artTint = d.artTint !== false;
-  if (before !== DEFAULT_AMBIENT || !artTint) setAmbient(artTint ? currentArtColor : null);
+  setAmbient(artTint ? currentArtColor : null);
   applyWallpaper(d.wallpaper);
   if (langChanged) { buildLayout(); renderApproval(); }
   renderRulesBtn();
@@ -3054,6 +3051,25 @@ export function setOnline(on) {
   if (changed) emit('state');
 }
 
+// The Sumi palette (tokens.css): the agent sends the desktop's colours or a built-in scheme as hex; the panel keeps
+// them as "r, g, b" so the stylesheet can use rgba() of them. A change cross-fades (html/body transition).
+let themeRev = null;
+const THEME_ROLES = { paper: 'paper', paperLift: 'lift', paperHigh: 'high', ink: 'ink', inkDim: 'ink-dim', accent: 'accent',
+  onAccent: 'on-accent', alert: 'alert', ok: 'ok' };
+export function applyTheme(t) {
+  if (!t || typeof t !== 'object' || t.rev === themeRev) return;
+  themeRev = t.rev;
+  const root = document.documentElement;
+  for (const [key, name] of Object.entries(THEME_ROLES)) {
+    const rgb = hexToRgb(t[key]);
+    if (rgb) root.style.setProperty(`--${name}-rgb`, rgb);
+  }
+  if (t.dark === false) root.dataset.light = ''; else delete root.dataset.light;
+  const accent = hexToRgb(t.accent);
+  if (accent && accent !== DEFAULT_AMBIENT) { DEFAULT_AMBIENT = accent; setAmbient(artTint ? currentArtColor : null); }
+  emit('theme');
+}
+
 export function applyState(s, replayGen = null) {
   lastStateAt = Date.now();
   // compares the agent's wall clock across responses: if the PC's clock steps back (NTP), polled events are
@@ -3066,6 +3082,7 @@ export function applyState(s, replayGen = null) {
   if (!fresh) return replayGen === evGen;
   const shownMedia = effectiveMedia(s.media); // s.media stays the agent's own reading (see above)
   D.state = s;
+  applyTheme(s.theme);
   media = mediaFrom(media, shownMedia);
   setOnline(true);
   if (s.cfgVersion !== undefined && cfgVersion !== null && s.cfgVersion !== cfgVersion) loadConfig();

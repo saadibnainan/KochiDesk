@@ -1,32 +1,24 @@
 :root {
-  --bg: #06080b;
-  --card: rgba(255, 255, 255, 0.045);
-  --card-hi: rgba(255, 255, 255, 0.075);
-  --line: rgba(255, 255, 255, 0.08);
-  --text: #eef2f6;
-  --muted: #8a94a3;
-  --dim: #5b6472;
-  --cpu: #2dd4bf;
-  --gpu: #84cc16;
-  --ram: #a78bfa;
-  --net: #f59e0b;
-  --up: #60a5fa;
-  --ok: #22c55e;
-  --err: #ef4444;
-  --ambient: 45, 212, 191;
+  /* the old names, kept for the widgets: everything maps onto the Sumi tokens (tokens.css) */
+  --bg: var(--paper);
+  --card: var(--paper-lift);
+  --card-hi: var(--paper-high);
+  --line: var(--line-1);
+  --text: var(--ink);
+  --muted: var(--ink-dim);
+  --dim: var(--ink-faint);
+  /* meters: the accent and stepped ink instead of a rainbow */
+  --cpu: var(--accent);
+  --gpu: var(--ink);
+  --ram: var(--ink-dim);
+  --net: rgba(var(--accent-rgb), .62);
+  --up: rgba(var(--ink-rgb), .55);
+  --ok: rgb(var(--ok-rgb));
+  --err: var(--alert);
+  --ambient: var(--accent-rgb);
   --pad-l: max(14px, env(safe-area-inset-left));
   --pad-r: max(14px, env(safe-area-inset-right));
-  color-scheme: dark;
 }
-
-/* themes (Settings › Display); --accent comes from the accent colour */
-body[data-theme="amoled"] { --bg: #000; --card: rgba(255, 255, 255, 0.035); --card-hi: rgba(255, 255, 255, 0.06); --line: rgba(255, 255, 255, 0.06); }
-body[data-theme="amoled"]::before { display: none; }
-body[data-theme="midnight"] { --bg: #060a17; --card: rgba(120, 150, 255, 0.07); --card-hi: rgba(120, 150, 255, 0.11); --line: rgba(140, 170, 255, 0.13); --muted: #8d97b8; }
-body[data-theme="warm"] { --bg: #0e0907; --card: rgba(255, 196, 150, 0.06); --card-hi: rgba(255, 196, 150, 0.1); --line: rgba(255, 196, 150, 0.1); --text: #f6ede5; --muted: #a8968a; --dim: #6f6259; }
-body[data-theme="graphite"] { --bg: #16181c; --card: rgba(255, 255, 255, 0.06); --card-hi: rgba(255, 255, 255, 0.09); --line: rgba(255, 255, 255, 0.1); }
-body[data-theme="graphite"]::before { opacity: .45; }
-#dots i.on { background: color-mix(in srgb, var(--accent, #fff) 55%, white); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -36,8 +28,9 @@ html, body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+  font-family: var(--f-ui);
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -1542,26 +1535,13 @@ body.controls-top .ap-foot { order: -1; margin-bottom: 4px; }
 .w-lyrics:not(.timed):not(.plain) .ly-note { margin: auto; }
 .ly-credit { position: absolute; right: 10px; top: 9px; font-size: 9px; letter-spacing: .1em; color: var(--dim); }
 
-/* --- Apple dark-mode scheme (Inter as the SF Pro stand-in, iOS system colours) --- */
-@font-face { font-family: "Inter"; src: url("fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-body { font-family: Inter, -apple-system, Roboto, system-ui, sans-serif; font-feature-settings: "cv11", "ss03", "tnum"; -webkit-font-smoothing: antialiased; }
-:root, body[data-theme] {
-  --bg: #000;                         /* systemBackground (dark) */
-  --card: #1c1c1e;                    /* secondarySystemBackground */
-  --card-hi: #2c2c2e;                 /* tertiarySystemBackground */
-  --line: rgba(84, 84, 88, .36);      /* separator */
-  --text: #fff;                       /* label */
-  --muted: rgba(235, 235, 245, .6);   /* secondaryLabel */
-  --dim: rgba(235, 235, 245, .3);     /* tertiaryLabel */
-  --cpu: #0a84ff; --gpu: #30d158; --ram: #bf5af2; --net: #ff9f0a; --up: #64d2ff;  /* systemBlue/Green/Purple/Orange/Teal */
-  --ok: #30d158; --err: #ff453a;
-}
-body[data-theme]::before { display: none; }  /* no ambient gradient: flat black like iOS */
-.card { border: none; }
-.w * { text-transform: none !important; letter-spacing: normal !important; }
-.art-wrap { border-radius: clamp(8px, 5cqh, 14px); box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
-#dots i { background: rgba(255, 255, 255, .3) !important; }
-#dots i.on, #dots .dot.aim i { background: #fff !important; }
+/* --- Sumi chrome: flat paper, ink hairlines, no glow --- */
+html, body { transition: background-color var(--t-fade) var(--ease), color var(--t-fade) var(--ease); }
+body::before { display: none; }  /* no ambient gradient: Sumi is flat */
+.card { background: var(--card); border: var(--hair) solid var(--line-soft); border-radius: var(--r-panel); }
+.art-wrap { border-radius: var(--r-panel); }
+#dots i { background: var(--line-strong) !important; }
+#dots i.on, #dots .dot.aim i { background: var(--ink) !important; }
 #dots .dot.on { background: transparent; box-shadow: none; }  /* upstream: status-light rule .dot.on also hits the page dots */
 
 /* --- StandBy widget (widgets/standby.js) --- */

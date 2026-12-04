@@ -8,4 +8,5 @@ independent fork that runs fully locally and is not affiliated with or endorsed 
 Bundled third-party material:
 - Inter (fonts/InterVariable.woff2) by Rasmus Andersson, SIL Open Font License 1.1 (fonts/Inter-LICENSE.txt)
 - Nunito, Oswald, Fredoka (fonts/*-Variable.ttf), SIL Open Font License 1.1 (fonts/*-OFL.txt)
+- Fraunces, Space Grotesk, JetBrains Mono (fonts/*-Variable.woff2, Latin subsets), SIL Open Font License 1.1 (fonts/*-OFL.txt)
 - .NET libraries listed in agent/KochiDesk.Agent/THIRD-PARTY-NOTICES.txt
