@@ -35,6 +35,10 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
     // phones a "reverse" command was sent to that has not answered (cancelled by a stop, or timed out): the adb server
     // may have applied it, so a stop removes it too (removing a rule that isn't there does no harm)
     private readonly HashSet<string> _pending = [];
+    // Wi-Fi links (host:port) whose adb commands keep timing out while "adb devices" still lists them: a hung session
+    // that adb never drops by itself. After StaleLinkRounds such rounds the link is disconnected and connected again.
+    private readonly Dictionary<string, int> _stale = [];
+    internal const int StaleLinkRounds = 3;
     private readonly string _originalsPath = Path.Combine(cfg.DataDir, "standby-originals.json");
     private Dictionary<string, string>? _originals;
     private Dictionary<string, string> Originals => _originals ??= LoadOriginals();
@@ -805,6 +809,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                 {
                     log.LogWarning("{Device}: could not read the Android version ({Message})", d, ex.Message);
                     unreachable.Add(d);
+                    if (ex is TimeoutException) await HealStaleLink(adb, d, ct);
                     continue;
                 }
             }
@@ -817,9 +822,11 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                 {
                     log.LogWarning("{Device}: could not list adb reverse rules ({Message})", d, ex.Message);
                     unreachable.Add(d);
+                    if (ex is TimeoutException) await HealStaleLink(adb, d, ct);
                     continue;
                 }
             }
+            _stale.Remove(d);
             if (!listable)
             {
                 // A phone unplugged and plugged in again between two rounds keeps its serial but loses its rule (adb binds
@@ -1081,6 +1088,25 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         }
         catch (Exception ex) when (ex is IOException or TimeoutException) { }
         return map;
+    }
+
+    /// <summary>Counts a timed-out round for a Wi-Fi link and, after <see cref="StaleLinkRounds"/> in a row, reconnects it.</summary>
+    private async Task HealStaleLink(string adb, string d, CancellationToken ct)
+    {
+        if (!d.Contains(':') || d.StartsWith("adb-", StringComparison.Ordinal)) return; // USB, or an mDNS name adb reconnects itself
+        var n = _stale[d] = _stale.GetValueOrDefault(d) + 1;
+        if (n < StaleLinkRounds) return;
+        _stale.Remove(d);
+        log.LogWarning("{Device}: adb link is listed but not answering, reconnecting it", d);
+        try
+        {
+            await Adb(adb, ["disconnect", d], ct, anyExit: true);
+            var answer = await Adb(adb, ["connect", d], ct, anyExit: true);
+            log.LogInformation("{Device}: {Answer}", d, answer.Trim());
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException) { log.LogWarning("{Device}: reconnect failed ({Message})", d, ex.Message); }
+        // the next round treats it as a new connection: rule set again, panel opened
+        _sdk.Remove(d); _transport.Remove(d);
     }
 
     internal static Task<string> Adb(string adb, string args, CancellationToken ct, bool anyExit = false) =>
