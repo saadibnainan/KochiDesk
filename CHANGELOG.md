@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.1 — 2026-12-09
+
+Connection fixes: the panel no longer drops out every few minutes on wireless debugging.
+
+- **No tunnel over wireless debugging:** when the phone is reached over Wi-Fi adb and Wi-Fi is on, the agent no longer
+  sets an `adb reverse` rule there; the paired app talks to the agent directly on the Wi-Fi port, and adb is kept for
+  phone control only. A Wi-Fi adb link stalls now and then, and each stall took the panel down for about two minutes.
+  A USB cable still carries the panel as before.
+- **Stale Wi-Fi adb links:** a link that is listed but stops answering is disconnected and connected again after three
+  timed-out rounds.
+- Make sure your firewall lets the phone reach the Wi-Fi port (8776 by default) from your local network.
+
 ## 2.0.0 — 2026-12-04
 
 **Sumi** — the panel now speaks the Ryoku desktop's design language: rice-paper black, warm bone ink, one seal-red
