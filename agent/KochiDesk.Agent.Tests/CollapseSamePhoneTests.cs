@@ -21,3 +21,13 @@ public sealed class CollapseSamePhoneTests
     public void DifferentPhonesAndUnknownLinksStayInOrder() =>
         Assert.Equal(["10.0.0.9:5555", "634a71bb", "other"], AdbReverse.CollapseSamePhone(["10.0.0.9:5555", "634a71bb", "other"], d => Ids[d]));
 }
+
+public class WirelessAdbTests
+{
+    [Xunit.Theory]
+    [Xunit.InlineData("192.168.0.166:5555", true)]
+    [Xunit.InlineData("adb-634a71bb-AbCd._adb-tls-connect._tcp", true)]
+    [Xunit.InlineData("634a71bb", false)]
+    public void TellsWirelessFromUsb(string serial, bool wireless) =>
+        Xunit.Assert.Equal(wireless, KochiDesk.Agent.AdbReverse.IsWirelessAdb(serial));
+}

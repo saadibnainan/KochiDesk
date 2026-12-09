@@ -66,6 +66,8 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         }
         return devices.Where(kept.Contains).ToArray();
     }
+    /// <summary>An adb link over the network (host:port, or an mDNS wireless-debugging name), not a USB cable.</summary>
+    internal static bool IsWirelessAdb(string serial) => serial.Contains(':') || serial.StartsWith("adb-", StringComparison.Ordinal);
     private volatile string[] _all = [];
 
     public bool Connected => _devices.Length > 0;
@@ -827,6 +829,15 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                 }
             }
             _stale.Remove(d);
+            // Wireless debugging: no tunnel. A reverse rule over Wi-Fi adb rides a link that stalls now and then and
+            // takes the panel down with it; with Wi-Fi on, the paired app talks to the agent directly over the LAN port
+            // instead, and adb is kept only for phone control (open the panel, keep awake, installs).
+            if (IsWirelessAdb(d) && cfg.Get().Lan.Enabled)
+            {
+                if (HasOwnRule(list) && await RemoveOwnedRuleAsync(adb, d, true, ct)) ForgetRule(d);
+                await LightIfNew(d, adb, "phone on wireless debugging, panel on Wi-Fi", ct);
+                continue;
+            }
             if (!listable)
             {
                 // A phone unplugged and plugged in again between two rounds keeps its serial but loses its rule (adb binds
