@@ -116,6 +116,7 @@ builder.Services.AddSingleton<ApprovalStore>();
 builder.Services.AddSingleton<HomeAssistant>();
 builder.Services.AddSingleton<AppConsole>();
 builder.Services.AddSingleton<Dictation>();
+builder.Services.AddSingleton<VoiceTyping>();
 builder.Services.AddSingleton<SpectrumAnalyzer>();
 builder.Services.AddSingleton<ThemeSource>();
 builder.Services.AddSingleton<DeskControl>();
@@ -475,7 +476,22 @@ app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor)
 
 
 // Phone mic status for the settings page and scripts (local port only: not a phone path, see Lan.AllowedOverLan).
-app.MapGet("/api/phone-mic", (PhoneMic mic) => Results.Json(new { mic = mic.Snapshot() }));
+app.MapGet("/api/phone-mic", (string? widget, HttpRequest req, PhoneMic mic, VoiceTyping voice) =>
+    Results.Json(new { mic = mic.Snapshot(), voice = voice.Snapshot(req.Headers["X-KochiDesk-Device"].ToString(), widget) }));
+// Voice typing (Phone mic widget): start, stop (turns the recording into text and types it) or cancel. Answers at once;
+// the widget reads how it went from GET /api/phone-mic?widget=, as speech to text may take longer than a request may.
+app.MapPost("/api/phone-mic/dictate", (string? widget, string? action, HttpRequest req, VoiceTyping voice) =>
+{
+    var device = req.Headers["X-KochiDesk-Device"].ToString();
+    var (status, error) = action switch
+    {
+        "start" => voice.Start(device, widget),
+        "stop" => voice.End(device, widget, keep: true),
+        "cancel" => voice.End(device, widget, keep: false),
+        _ => (400, "action must be start, stop or cancel"),
+    };
+    return error is null ? Results.Json(new { voice = voice.Snapshot(device, widget) }) : Results.Json(new { error }, statusCode: status);
+});
 app.MapPost("/api/phone-mic/mute", (bool? muted, PhoneMic mic) =>
 {
     if (muted is null) mic.Toggle(); else mic.SetMuted(muted.Value);

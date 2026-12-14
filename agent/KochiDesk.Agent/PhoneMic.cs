@@ -35,6 +35,8 @@ public sealed class PhoneMic : BackgroundService
     private string? _verifiedServer;               // local server file whose hash matched, "path|size|mtime"
 
     public PcmJitterBuffer Buffer { get; } = new();
+    /// <summary>Voice typing's copy of the stream (see <see cref="VoiceTyping"/>); keeps nothing unless it records.</summary>
+    public PcmRecorder Recorder { get; } = new();
 
     public PhoneMic(ConfigStore cfg, AdbReverse adb, ILogger<PhoneMic> log) : this(cfg, adb, log, DefaultOutput()) { }
 
@@ -332,7 +334,9 @@ public sealed class PhoneMic : BackgroundService
                 var h = ScrcpyAudio.ParseHeader(header);
                 if (h.Length > payload.Length) payload = new byte[h.Length];
                 await ReadExactly(stream, payload.AsMemory(0, h.Length), ct);
-                if (!h.Config) Buffer.Write(payload.AsSpan(0, h.Length));
+                if (h.Config) continue;
+                Recorder.Write(payload.AsSpan(0, h.Length));
+                Buffer.Write(payload.AsSpan(0, h.Length));
             }
             return LiveFor();
         }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Voice typing:** the Phone mic widget can have a **Type by voice** button: tap, speak, tap again, and what you said is
+  typed into the app in front. The computer does the speech to text itself with a program you choose, for example a local
+  Whisper: set `phoneMic.dictateCommand` in `config.json` (program and arguments, `{wav}` is the recording, its output
+  the text) and turn on "Type what I say" in the widget's settings. Off by default; the recording is deleted right away.
 - **StandBy lyrics:** going back from the lyrics to the clock no longer leaves the lyrics drawn over it, and a tap on the
   clock brings them back again.
 

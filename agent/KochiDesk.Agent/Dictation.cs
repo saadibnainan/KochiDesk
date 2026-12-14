@@ -24,16 +24,18 @@ public sealed class Dictation(ConfigStore config, ILogger<Dictation> log)
     private readonly SemaphoreSlim _typing = new(1, 1);
 
     /// <summary>One line of plain text: control characters become spaces, runs of spaces one, at most <see cref="MaxChars"/>.</summary>
-    public static string Clean(string? text)
+    public static string Clean(string? text) => Clean(text, MaxChars);
+
+    internal static string Clean(string? text, int max)
     {
         var chars = (text ?? "").Select(ch => char.IsControl(ch) || ch is '\u2028' or '\u2029' ? ' ' : ch).ToArray();
         var line = string.Join(' ', new string(chars).Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        return line.Length > MaxChars ? line[..MaxChars] : line;
+        return line.Length > max ? line[..max] : line;
     }
 
-    public async Task<(int Status, string? Error)> TypeAsync(string? deviceId, string? widget, string? text, CancellationToken ct)
+    public async Task<(int Status, string? Error)> TypeAsync(string? deviceId, string? widget, string? text, CancellationToken ct, string type = WidgetType)
     {
-        var w = PanelWidgets.Find(config.Get(), deviceId, widget, WidgetType);
+        var w = PanelWidgets.Find(config.Get(), deviceId, widget, type);
         if (w?.Bool("control") != true)
             return (403, "typing is off: turn on \"Type the text on the computer\" in the dictation widget's settings");
         if ((text ?? "").Length > MaxChars * 2) return (413, "the text is too long"); // the phone keeps to MaxChars
@@ -47,7 +49,7 @@ public sealed class Dictation(ConfigStore config, ILogger<Dictation> log)
         try
         {
             // the switch can be turned off while this waited for the previous text: decide with the settings of now
-            w = PanelWidgets.Find(config.Get(), deviceId, widget, WidgetType);
+            w = PanelWidgets.Find(config.Get(), deviceId, widget, type);
             if (w?.Bool("control") != true) return (403, "typing was turned off");
             var enter = w.Bool("enter") == true;
             ct.ThrowIfCancellationRequested();

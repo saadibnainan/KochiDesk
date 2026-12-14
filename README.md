@@ -14,6 +14,7 @@ your computer over a **USB cable** or **your own Wi-Fi**. Nothing goes through t
 | **Works offline** | No account, no cloud, no telemetry, no update server. Weather, AI usage and radio are off until you switch them on (Settings › Internet). |
 | **Phone** | Android 7 or newer. USB debugging (cable) or Wireless debugging (Android 11+, Wi-Fi). |
 | **Computer** | Linux (tested: Arch/CachyOS, Hyprland). Windows and macOS builds are experimental — see [docs/OTHER-SYSTEMS.md](docs/OTHER-SYSTEMS.md). |
+| **Voice typing** | Tap the phone, speak, and the text lands in the window in front; speech to text runs on your own computer. Off until you [set it up](docs/LINUX.md#voice-typing-with-the-phones-microphone). |
 | **AI agents** | [AGENTS.md](AGENTS.md) is a step-by-step runbook any coding agent (Claude Code, Codex, …) can follow to set it up for you. |
 
 ## Quick start (Linux)

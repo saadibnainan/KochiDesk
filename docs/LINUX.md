@@ -53,3 +53,35 @@ again; your settings in `~/.config/KochiDesk` are kept. The phone app updates wi
 
 `scripts/uninstall.sh` removes the agent, services and helpers (settings kept); `--phone` also removes the app from
 connected phones, `--purge` also deletes the settings.
+
+## Voice typing with the phone's microphone
+
+The Phone mic widget can type what you say into the window in front. The computer does the speech to text with a program
+you choose, so this is off until you set one up. With [faster-whisper](https://github.com/SYSTRAN/faster-whisper):
+
+```sh
+python3 -m venv ~/.local/share/kochidesk-dictate
+~/.local/share/kochidesk-dictate/bin/pip install faster-whisper 'av<17'
+```
+
+Save this as `~/.local/share/kochidesk-dictate/transcribe.py`. The first run downloads the model; after that it works
+offline. `small.en` is English only, `small` knows many languages.
+
+```python
+import sys
+from faster_whisper import WhisperModel
+
+model = WhisperModel("small.en", device="cpu", compute_type="int8")
+segments, _ = model.transcribe(sys.argv[1], vad_filter=True)
+print(" ".join(s.text.strip() for s in segments))
+```
+
+Run it once by hand on any audio file, so the model is there. Then set the command in `~/.config/KochiDesk/config.json`
+(full paths; `{wav}` is the recording):
+
+```json
+"phoneMic": { "dictateCommand": ["/home/you/.local/share/kochidesk-dictate/bin/python", "/home/you/.local/share/kochidesk-dictate/transcribe.py", "{wav}"] }
+```
+
+Last, turn on "Type what I say" in the Phone mic widget's settings. Click where the text should go, tap **Type by voice**
+on the phone, speak, and tap again. Leaving the page while it listens throws the recording away.
