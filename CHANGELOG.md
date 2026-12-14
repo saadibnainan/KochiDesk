@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **StandBy lyrics:** going back from the lyrics to the clock no longer leaves the lyrics drawn over it, and a tap on the
+  clock brings them back again.
+
 ## 2.0.1 — 2026-12-09
 
 Connection fixes: the panel no longer drops out every few minutes on wireless debugging.

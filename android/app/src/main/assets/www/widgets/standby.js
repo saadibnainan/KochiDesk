@@ -308,7 +308,7 @@ W.standby = {
     const lyricsBox = h('div', 'w w-lyrics sbx-lyrics');
     const lyTime = h('div', 'sbx-ly-time');
     lyricsBox.inert = true;
-    let lyricsInst = null, lyricsOn = false, lyTrack = '', preferClock = false;
+    let lyricsInst = null, lyricsOn = false, lyTrack = '', preferClock = false, lyBackAt = 0;
     const lyricsWanted = () => o.lyrics !== false && cfg.internet?.lyrics === true && !!W.lyrics;
     const lyricsUpdate = (kind) => { try { lyricsInst?.update?.(kind); } catch (e) { console.warn('standby lyrics', e); } };
     const syncLyrics = () => {
@@ -325,7 +325,8 @@ W.standby = {
         if (on) { const d = new Date(); lyTime.textContent = fmtClock(d.getHours(), d.getMinutes()); }
       }
     };
-    lyricsBox.addEventListener('click', () => { if (!lyricsOn) return; haptic(); preferClock = true; syncLyrics(); });
+    // the tap on the clock that brings the lyrics back ends in a click on them, as they are under the finger by then
+    lyricsBox.addEventListener('click', () => { if (!lyricsOn || Date.now() - lyBackAt < 500) return; haptic(); preferClock = true; syncLyrics(); });
     const mediaUpdate = (kind, background) => { try { mediaInst.update?.(kind, background); } catch (e) { console.warn('standby media', e); } };
     let lastFastSec = -1, lastStateKey = '', lastStateAt = 0;
     // what the media panel shows from a state update: the panel is redrawn only when one of these changed (or every
@@ -488,7 +489,7 @@ W.standby = {
       } else if (editing && horizontal) stepColor(dx < 0 ? 1 : -1);
       else if (editing && tap) { haptic(); exitEdit(); }
       else if (!editing && pomo && tap) togglePause();
-      else if (!editing && tap && preferClock && lyricsInst?.timed) { haptic(); preferClock = false; syncLyrics(); }
+      else if (!editing && tap && preferClock && lyricsInst?.timed) { haptic(); preferClock = false; lyBackAt = Date.now(); syncLyrics(); }
     });
     stage.addEventListener('pointercancel', () => { y0 = null; clearTimeout(holdTimer); });
 
