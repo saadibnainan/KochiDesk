@@ -17,6 +17,8 @@ Home Assistant on your own network, shortcuts that open websites. KochiDesk neve
 ## What stays local
 
 Settings (`~/.config/KochiDesk/config.json`), the log, your AI session names and prompts, clipboard sharing, pairing
-keys and certificates. The phone keeps its own small preferences (StandBy face, colours, focus history) in the app.
+keys and certificates. Voice typing (off by default) records only between your two taps, hands the recording to the
+program you chose in `phoneMic.dictateCommand`, then deletes it; the text is not logged. With a local program nothing
+leaves the computer. The phone keeps its own small preferences (StandBy face, colours, focus history) in the app.
 
 Pairing over Wi-Fi uses a `kochidesk://` link straight into the app — no web page is involved.

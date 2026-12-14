@@ -634,6 +634,11 @@ public sealed class PhoneMicConfig
     public string? ServerPath { get; set; }
     /// <summary>Starts muted (the phone's Control Deck button toggles it while the agent runs).</summary>
     public bool StartMuted { get; set; }
+    /// <summary>
+    /// Voice typing (see VoiceTyping.cs): the program that turns a recording into text, with its arguments, one per
+    /// entry; "{wav}" is the file (48 kHz stereo WAV) and its standard output is the text. Empty = voice typing is off.
+    /// </summary>
+    public List<string> DictateCommand { get; set; } = [];
 }
 
 public sealed class ObsConfig
@@ -1071,6 +1076,8 @@ public sealed partial class ConfigStore(string path)
         mic.MaxBufferMs = Math.Clamp(mic.MaxBufferMs, mic.LatencyMs + 20, 900);
         mic.Gain = double.IsFinite(mic.Gain) ? Math.Clamp(mic.Gain, 0, 8) : 1;
         mic.ServerPath = string.IsNullOrWhiteSpace(mic.ServerPath) ? null : mic.ServerPath.Trim();
+        mic.DictateCommand = (mic.DictateCommand ?? []).Where(a => a is not null).ToList();
+        if (mic.DictateCommand.Count > 0 && string.IsNullOrWhiteSpace(mic.DictateCommand[0])) mic.DictateCommand = [];
         c.HomeAssistant ??= new();
         c.HomeAssistant.Url = string.IsNullOrWhiteSpace(c.HomeAssistant.Url) ? null : c.HomeAssistant.Url.Trim().TrimEnd('/');
         c.HomeAssistant.Token = string.IsNullOrWhiteSpace(c.HomeAssistant.Token) ? null : c.HomeAssistant.Token.Trim();
